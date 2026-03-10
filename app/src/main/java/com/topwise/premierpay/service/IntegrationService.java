@@ -116,7 +116,9 @@ public class IntegrationService extends Service {
 
         @Override
         public void onFailure(WebSocket webSocket, Throwable t, @Nullable Response response) {
-            AppLog.e(TAG, "Error: " + t.getMessage());
+            String errorMessage = (t != null) ? t.getMessage() : "Unknown error";
+            int responseCode = (response != null) ? response.code() : -1;
+            AppLog.e("ERP_Bridge", "Connect Fail: " + errorMessage + " (Code: " + responseCode + ")");
             // Retry connection after some time
             new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 5000);
         }
@@ -132,6 +134,7 @@ public class IntegrationService extends Service {
                 webSocket.send("{\"sn\": \"" + sn + "\"}");
                 AppLog.d(TAG, "Sent SN: " + sn);
             } else {
+                AppLog.w("ERP_Bridge", "Cannot connect: SN is still null");
                 AppLog.e(TAG, "Failed to retrieve Serial Number after retries");
             }
         }
