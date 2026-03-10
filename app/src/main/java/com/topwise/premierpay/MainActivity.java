@@ -33,6 +33,7 @@ import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.EUIParamKeys;
 import com.topwise.premierpay.trans.record.DetailActivity;
 import com.topwise.premierpay.transmit.TransProcessListenerImpl;
+import com.topwise.premierpay.service.IntegrationService;
 import com.topwise.premierpay.transmit.iso8583.Transmit;
 import com.topwise.premierpay.utils.NetWorkUtils;
 import com.topwise.premierpay.utils.PermissionsTool;
@@ -51,6 +52,16 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
         requestPermission();
         DaoUtlis.initData();
         NetWorkUtils.startMobileSignal(this);
+        startIntegrationService();
+    }
+
+    private void startIntegrationService() {
+        Intent intent = new Intent(this, IntegrationService.class);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
     }
 
     @Override

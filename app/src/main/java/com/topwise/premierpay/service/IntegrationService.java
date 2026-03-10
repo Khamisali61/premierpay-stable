@@ -1,0 +1,207 @@
+package com.topwise.premierpay.service;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.app.KeyguardManager;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+
+import com.google.gson.Gson;
+import com.topwise.manager.AppLog;
+import com.topwise.premierpay.MainActivity;
+import com.topwise.premierpay.R;
+import com.topwise.premierpay.trans.action.InputAmountActivity;
+import com.topwise.premierpay.trans.model.Device;
+import com.topwise.premierpay.trans.model.EUIParamKeys;
+
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+import okio.ByteString;
+
+public class IntegrationService extends Service {
+    private static final String TAG = "IntegrationService";
+    private static final String CHANNEL_ID = "IntegrationServiceChannel";
+    private static final String WS_URL = "ws://212.22.185.4:18425";
+
+    private OkHttpClient client;
+    private WebSocket webSocket;
+    private PowerManager.WakeLock wakeLock;
+    private KeyguardManager.KeyguardLock keyguardLock;
+    private Gson gson = new Gson();
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createNotificationChannel();
+        startForeground(1, getNotification());
+        client = new OkHttpClient.Builder()
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .build();
+        initWebSocket();
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel serviceChannel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "ERP Integration Service Channel",
+                    NotificationManager.IMPORTANCE_DEFAULT
+            );
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.createNotificationChannel(serviceChannel);
+            }
+        }
+    }
+
+    private Notification getNotification() {
+        Intent notificationIntent = new Intent(this, MainActivity.class);
+        PendingIntent pendingIntent = PendingIntent.getActivity(this,
+                0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
+
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("ERP Integration Service")
+                .setContentText("Running...")
+                .setSmallIcon(R.mipmap.premier_pay_logo)
+                .setContentIntent(pendingIntent)
+                .build();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    private void initWebSocket() {
+        Request request = new Request.Builder()
+                .url(WS_URL)
+                .build();
+
+        webSocket = client.newWebSocket(request, new IntegrationWebSocketListener());
+    }
+
+    private class IntegrationWebSocketListener extends WebSocketListener {
+        @Override
+        public void onOpen(WebSocket webSocket, Response response) {
+            AppLog.d(TAG, "WebSocket Opened");
+            sendSerialNumberWithRetry(webSocket, 0);
+        }
+
+        @Override
+        public void onMessage(WebSocket webSocket, String text) {
+            AppLog.d(TAG, "Receiving: " + text);
+            handleMessage(text);
+        }
+
+        @Override
+        public void onClosing(WebSocket webSocket, int code, String reason) {
+            webSocket.close(1000, null);
+            AppLog.d(TAG, "Closing: " + code + " / " + reason);
+        }
+
+        @Override
+        public void onFailure(WebSocket webSocket, Throwable t, @Nullable Response response) {
+            AppLog.e(TAG, "Error: " + t.getMessage());
+            // Retry connection after some time
+            new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 5000);
+        }
+    }
+
+    private void sendSerialNumberWithRetry(WebSocket webSocket, int retryCount) {
+        String sn = Device.getSn();
+        if ((sn == null || sn.isEmpty()) && retryCount < 5) {
+            AppLog.d(TAG, "Serial Number not ready, retrying... " + (retryCount + 1));
+            new android.os.Handler(getMainLooper()).postDelayed(() -> sendSerialNumberWithRetry(webSocket, retryCount + 1), 1000);
+        } else {
+            if (sn != null && !sn.isEmpty()) {
+                webSocket.send("{\"sn\": \"" + sn + "\"}");
+                AppLog.d(TAG, "Sent SN: " + sn);
+            } else {
+                AppLog.e(TAG, "Failed to retrieve Serial Number after retries");
+            }
+        }
+    }
+
+    private void handleMessage(String text) {
+        try {
+            SaleCommand command = gson.fromJson(text, SaleCommand.class);
+            if (command != null && "sale".equals(command.getAction())) {
+                wakeUpAndLaunchSale(command.getAmount());
+            }
+        } catch (Exception e) {
+            AppLog.e(TAG, "Error parsing message: " + e.getMessage());
+        }
+    }
+
+    private void wakeUpAndLaunchSale(String amount) {
+        // Wake Lock
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (wakeLock == null) {
+            wakeLock = pm.newWakeLock(PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "premierpay:ERPIntegrationWakeLock");
+        }
+        wakeLock.acquire(10 * 1000L /*10 seconds*/);
+
+        // Keyguard Lock
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguardLock == null) {
+            keyguardLock = km.newKeyguardLock("premierpay:ERPIntegrationKeyguardLock");
+        }
+        keyguardLock.disableKeyguard();
+
+        // Launch Activity
+        Intent intent = new Intent(this, InputAmountActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
+        // Also might need NAV_TITLE and PROMPT_1 as InputAmountActivity uses them
+        intent.putExtra(EUIParamKeys.NAV_TITLE.toString(), "ERP Sale");
+        startActivity(intent);
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (webSocket != null) {
+            webSocket.close(1000, "Service Destroyed");
+        }
+        if (wakeLock != null && wakeLock.isHeld()) {
+            wakeLock.release();
+        }
+        if (keyguardLock != null) {
+            keyguardLock.reenableKeyguard();
+        }
+    }
+
+    @Nullable
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private static class SaleCommand {
+        private String action;
+        private String amount;
+
+        public String getAction() {
+            return action;
+        }
+
+        public String getAmount() {
+            return amount;
+        }
+    }
+}

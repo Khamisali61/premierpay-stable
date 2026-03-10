@@ -69,6 +69,8 @@
     <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS"></uses-permission>
     <!--如果设置了target >= 28 如果需要启动后台定位则必须声明这个权限-->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
     <!--如果您的应用需要后台定位权限，且有可能运行在Android Q设备上,并且设置了target>28，必须增加这个权限声明-->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
     <uses-feature android:name="android.hardware.usb.host" android:required="true"/>
@@ -165,6 +167,10 @@
             android:name="com.topwise.manager.serial.UsbService"
             android:enabled="true">
         </service>
+        <service
+            android:name="com.topwise.premierpay.service.IntegrationService"
+            android:enabled="true"
+            android:exported="true" />
     </application>
 
 </manifest>
