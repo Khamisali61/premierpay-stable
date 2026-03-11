@@ -70,6 +70,7 @@ public class TopApplication extends Application {
     public static ITopUsdk usdkManage;
 
     public static boolean isRuning; //Click the menu flag
+    public static boolean isRemoteSale = false;
     public static boolean isInstallDeviceService;
     public static  ParameterBean parameterBean;
     private static final String TERMINAL_PARAMETER = "defaultParameterJson.json";

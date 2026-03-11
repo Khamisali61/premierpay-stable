@@ -20,7 +20,7 @@ import com.google.gson.Gson;
 import com.topwise.manager.AppLog;
 import com.topwise.premierpay.MainActivity;
 import com.topwise.premierpay.R;
-import com.topwise.premierpay.trans.action.InputAmountActivity;
+import com.topwise.premierpay.app.TopApplication;
 import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.EUIParamKeys;
 
@@ -73,8 +73,12 @@ public class IntegrationService extends Service {
 
     private Notification getNotification() {
         Intent notificationIntent = new Intent(this, MainActivity.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
         PendingIntent pendingIntent = PendingIntent.getActivity(this,
-                0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
+                0, notificationIntent, flags);
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("ERP Integration Service")
@@ -154,7 +158,7 @@ public class IntegrationService extends Service {
     private void handleMessage(String text) {
         try {
             SaleCommand command = gson.fromJson(text, SaleCommand.class);
-            if (command != null && "sale".equals(command.getAction())) {
+            if (command != null && "REMOTE_SALE".equals(command.getAction())) {
                 wakeUpAndLaunchSale(command.getAmount());
             }
         } catch (Exception e) {
@@ -177,12 +181,12 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Launch Activity
-        Intent intent = new Intent(this, InputAmountActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        // Launch MainActivity with REMOTE_SALE action
+        TopApplication.isRemoteSale = true;
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setAction("REMOTE_SALE");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
-        // Also might need NAV_TITLE and PROMPT_1 as InputAmountActivity uses them
-        intent.putExtra(EUIParamKeys.NAV_TITLE.toString(), "ERP Sale");
         startActivity(intent);
     }
 

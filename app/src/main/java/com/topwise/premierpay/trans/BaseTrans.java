@@ -123,6 +123,7 @@ public abstract class BaseTrans extends ATransaction {
                         }
                         closeReader();
                         TopApplication.isRuning = false;
+                        TopApplication.isRemoteSale = false;
                         TransContext.getInstance().setCurrentAction(null);
                         TransContext.getInstance().setCurrentContext(null);
                         TransContext.close();

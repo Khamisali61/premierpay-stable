@@ -208,7 +208,22 @@ public class InputAmountActivity extends BaseActivityWithTickForAction implement
         if (btnClearAll != null) btnClearAll.setOnClickListener(this);
 
         mAmountBuilder = new StringBuilder();
-        setTextA();
+
+        String amount = getIntent().getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
+        if (!TextUtils.isEmpty(amount)) {
+            AppLog.d(TAG, "Auto-filling amount: " + amount);
+            mAmountBuilder.append(amount);
+            setTextA();
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    onClick(findViewById(R.id.btnConfirm));
+                }
+            }, 500);
+        } else {
+            setTextA();
+        }
+
         if (ScreenUtils.getScreenWidth() == 320 && ScreenUtils.getScreenHeight() == 240) {
             findViewById(R.id.keypad_layout).setVisibility(View.GONE);
         }

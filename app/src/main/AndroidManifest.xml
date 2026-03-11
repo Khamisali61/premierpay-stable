@@ -94,6 +94,7 @@
 
         <activity android:name="com.topwise.premierpay.LoginActivity"></activity>
         <activity android:name="com.topwise.premierpay.MainActivity"
+            android:launchMode="singleTop"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

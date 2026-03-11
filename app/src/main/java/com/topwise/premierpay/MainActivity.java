@@ -93,9 +93,27 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        loadParam();
+    }
+
+    @Override
     protected void loadParam() {
         Intent intent = getIntent();
         if (intent != null) {
+            if ("REMOTE_SALE".equals(intent.getAction())) {
+                String amount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
+                if (amount != null && !amount.isEmpty()) {
+                    AppLog.d(TAG, "Handling REMOTE_SALE: " + amount);
+                    TopApplication.isRuning = true;
+                    TransSale transSale = new TransSale(this, handler, transEndListener);
+                    transSale.getTransData().setAmount(amount);
+                    transSale.execute();
+                    return;
+                }
+            }
             ThirdCall thirdCall = new ThirdCall(this, intent, handler);
             thirdCall.doTrans();
         }
