@@ -50,7 +50,9 @@ public class IntegrationService extends Service {
         createNotificationChannel();
         startForeground(1, getNotification());
         client = new OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.MILLISECONDS)
+                .pingInterval(30, TimeUnit.SECONDS)
                 .build();
         initWebSocket();
     }
@@ -88,8 +90,11 @@ public class IntegrationService extends Service {
     }
 
     private void initWebSocket() {
+        AppLog.d("ERP_Bridge", "Attempting connection to: " + WS_URL);
         Request request = new Request.Builder()
                 .url(WS_URL)
+                .addHeader("User-Agent", "PremierPay T6 Terminal")
+                .addHeader("Host", "212.22.185.4")
                 .build();
 
         webSocket = client.newWebSocket(request, new IntegrationWebSocketListener());
@@ -118,9 +123,15 @@ public class IntegrationService extends Service {
         public void onFailure(WebSocket webSocket, Throwable t, @Nullable Response response) {
             String errorMessage = (t != null) ? t.getMessage() : "Unknown error";
             int responseCode = (response != null) ? response.code() : -1;
-            AppLog.e("ERP_Bridge", "Connect Fail: " + errorMessage + " (Code: " + responseCode + ")");
+            String responseBody = "";
+            try {
+                if (response != null && response.body() != null) {
+                    responseBody = response.body().string();
+                }
+            } catch (Exception e) {}
+            AppLog.e("ERP_Bridge", "Connect Fail: " + errorMessage + " (Code: " + responseCode + ") Body: " + responseBody);
             // Retry connection after some time
-            new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 5000);
+            new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 10000); // Increased retry delay
         }
     }
 
