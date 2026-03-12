@@ -721,7 +721,7 @@ public class Component {
     static TransProcessListenerImpl listenerImpl = new TransProcessListenerImpl();
     public static boolean isNeedReversal() {
         List<DupTransdata> dupTransdata = DaoUtilsStore.getInstance().getmDupTransDaoUtils().queryAll();
-        return (dupTransdata != null || !TextUtils.isEmpty(dupTransdata.toString()));
+        return (dupTransdata != null && !dupTransdata.isEmpty());
     }
 
 

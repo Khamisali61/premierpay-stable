@@ -117,6 +117,12 @@ public abstract class BaseTrans extends ATransaction {
                 new Thread(new Runnable() {
                    @Override
                     public void run() {
+                        if (transData == null) {
+                            AppLog.e(TAG, "transData is null in transEnd");
+                            setTransRunning(false);
+                            TopApplication.isRuning = false;
+                            return;
+                        }
                         //check card
                         if (!transData.isStressTest()) {
                            checkRemoveCard();
@@ -199,7 +205,9 @@ public abstract class BaseTrans extends ATransaction {
                 return;
             }
             //Equipment under electric
-            TopUsdkManage.getInstance().getCardReader().cancel();
+            if (TopUsdkManage.getInstance().getCardReader() != null) {
+                TopUsdkManage.getInstance().getCardReader().cancel();
+            }
             boolean iccClose = TopUsdkManage.getInstance().getIcc().close();
             boolean rfClose = TopUsdkManage.getInstance().getRf().close();
             AppLog.d(TAG,"close icc= " +iccClose+"and rf= " +rfClose);

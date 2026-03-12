@@ -23,6 +23,7 @@ import com.topwise.premierpay.param.SysParam;
 import com.topwise.premierpay.thirdcall.ThirdCall;
 import com.topwise.premierpay.trans.TransRefund;
 import com.topwise.premierpay.trans.TransSale;
+import com.topwise.premierpay.thirdcall.ThirdCallTrans;
 import android.widget.TextView;
 import android.graphics.Color;
 import java.net.InetSocketAddress;
@@ -108,9 +109,16 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
                 if (amount != null && !amount.isEmpty()) {
                     AppLog.d(TAG, "Handling REMOTE_SALE: " + amount);
                     TopApplication.isRuning = true;
-                    TransSale transSale = new TransSale(this, handler, transEndListener);
-                    transSale.getTransData().setAmount(amount);
-                    transSale.execute();
+                    hasDoTrans = true;
+                    ThirdCallTrans remoteTrans = new ThirdCallTrans();
+                    remoteTrans.setAmt(amount);
+                    new TransSale(this, handler, new ATransaction.TransEndListener() {
+                        @Override
+                        public void onEnd(ActionResult result) {
+                            TopApplication.isRemoteSale = false;
+                            transEndListener.onEnd(result);
+                        }
+                    }, remoteTrans).execute();
                     return;
                 }
             }
@@ -133,17 +141,15 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
     private ATransaction.TransEndListener transEndListener = new ATransaction.TransEndListener() {
         @Override
         public void onEnd(ActionResult result) {
-//            handler.post(new Runnable() {
-//
-//                @Override
-//                public void run() {
-//                    AppLog.d(TAG, "TransEndListener end");
-//                    hasDoTrans = false;// 重置交易标志位
-//                    if (!"topwise".equals(BuildConfig.CHANNEL)) {
-//                        toReversal();
-//                    }
-//                }
-//            });
+            handler.post(new Runnable() {
+
+                @Override
+                public void run() {
+                    AppLog.d(TAG, "TransEndListener end");
+                    hasDoTrans = false;// 重置交易标志位
+                    TopApplication.isRuning = false;
+                }
+            });
         }
     };
 
