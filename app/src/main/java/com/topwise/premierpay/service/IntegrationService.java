@@ -167,12 +167,15 @@ public class IntegrationService extends Service {
     }
 
     private void wakeUpAndLaunchSale(String amount) {
+        AppLog.d(TAG, "wakeUpAndLaunchSale amount: " + amount);
         // Wake Lock
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (wakeLock == null) {
             wakeLock = pm.newWakeLock(PowerManager.FULL_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "premierpay:ERPIntegrationWakeLock");
         }
-        wakeLock.acquire(10 * 1000L /*10 seconds*/);
+        if (!wakeLock.isHeld()) {
+            wakeLock.acquire(10 * 1000L /*10 seconds*/);
+        }
 
         // Keyguard Lock
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
@@ -181,27 +184,24 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Launch MainActivity with REMOTE_SALE action using PendingIntent to maintain process identity
+        // Launch MainActivity with REMOTE_SALE action
         TopApplication.isRemoteSale = true;
         Intent intent = new Intent(this, MainActivity.class);
-        intent.setPackage(getPackageName());
         intent.setAction("REMOTE_SALE");
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
 
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            flags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-
+        AppLog.d(TAG, "Dispatching REMOTE_SALE intent...");
         try {
-            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
-            pendingIntent.send();
-            AppLog.d(TAG, "Sent REMOTE_SALE via PendingIntent");
-        } catch (PendingIntent.CanceledException e) {
-            AppLog.e(TAG, "PendingIntent Canceled: " + e.getMessage());
-            // Fallback
             startActivity(intent);
+        } catch (Exception e) {
+            AppLog.e(TAG, "Failed to startActivity: " + e.getMessage());
+            // Fallback: try with application context
+            try {
+                getApplicationContext().startActivity(intent);
+            } catch (Exception e2) {
+                AppLog.e(TAG, "Failed to startActivity with AppContext: " + e2.getMessage());
+            }
         }
     }
 

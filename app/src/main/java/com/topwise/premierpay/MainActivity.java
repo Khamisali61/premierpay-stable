@@ -107,12 +107,17 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
             if ("REMOTE_SALE".equals(intent.getAction())) {
                 if (!TopApplication.isUsdkReady) {
                     AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
+                    handler.removeCallbacksAndMessages(null);
                     handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
                             loadParam();
                         }
                     }, 1000);
+                    return;
+                }
+                if (BaseTrans.isTransRunning()) {
+                    AppLog.w(TAG, "Transaction already running, ignoring REMOTE_SALE");
                     return;
                 }
                 String amount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
@@ -125,13 +130,17 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
                     TransSale transSale = new TransSale(this, handler, new ATransaction.TransEndListener() {
                         @Override
                         public void onEnd(ActionResult result) {
+                            AppLog.d(TAG, "REMOTE_SALE onEnd result: " + result.getRet());
                             TopApplication.isRemoteSale = false;
                             hasDoTrans = false;
                             TopApplication.isRuning = false;
-                            transEndListener.onEnd(result);
+                            if (transEndListener != null) {
+                                transEndListener.onEnd(result);
+                            }
                         }
                     }, remoteTrans);
                     transSale.execute();
+                    setIntent(new Intent()); // Clear action
                     return;
                 }
             }
@@ -258,9 +267,11 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
     @Override
     protected void onResume() {
         super.onResume();
-        hasDoTrans = false;
-        TopApplication.isRuning = false;
-        AppLog.d(TAG,"onResume " + TopApplication.isInstallDeviceService);
+        if (!BaseTrans.isTransRunning()) {
+            hasDoTrans = false;
+            TopApplication.isRuning = false;
+        }
+        AppLog.d(TAG,"onResume " + TopApplication.isInstallDeviceService + ", isTransRunning: " + BaseTrans.isTransRunning());
         handler.sendEmptyMessage(CHECK_PON_STATER);
         SmallScreenUtil.getInstance().showLogo("topwise.bmp");
         updateHeaderInfo();
