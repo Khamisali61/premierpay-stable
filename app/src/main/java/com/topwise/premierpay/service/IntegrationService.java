@@ -184,23 +184,30 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Launch MainActivity with REMOTE_SALE action
+        // Use PendingIntent with explicit targeting to maintain process identity and resolve SecurityException
         TopApplication.isRemoteSale = true;
-        Intent intent = new Intent(this, MainActivity.class);
+        Intent intent = new Intent(getApplicationContext(), MainActivity.class);
+        intent.setPackage(getPackageName());
         intent.setAction("REMOTE_SALE");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
 
-        AppLog.d(TAG, "Dispatching REMOTE_SALE intent...");
+        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
         try {
-            startActivity(intent);
+            AppLog.d(TAG, "Dispatching REMOTE_SALE via PendingIntent");
+            PendingIntent pendingIntent = PendingIntent.getActivity(getApplicationContext(), 0, intent, pendingFlags);
+            pendingIntent.send();
         } catch (Exception e) {
-            AppLog.e(TAG, "Failed to startActivity: " + e.getMessage());
-            // Fallback: try with application context
+            AppLog.e(TAG, "PendingIntent dispatch failed: " + e.getMessage());
+            // Fallback to direct startActivity
             try {
                 getApplicationContext().startActivity(intent);
             } catch (Exception e2) {
-                AppLog.e(TAG, "Failed to startActivity with AppContext: " + e2.getMessage());
+                AppLog.e(TAG, "Direct startActivity fallback failed: " + e2.getMessage());
             }
         }
     }

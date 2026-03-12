@@ -104,10 +104,11 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
     protected void loadParam() {
         Intent intent = getIntent();
         if (intent != null) {
-            if ("REMOTE_SALE".equals(intent.getAction())) {
+            String action = intent.getAction();
+            AppLog.d(TAG, "loadParam Action: " + action);
+            if ("REMOTE_SALE".equals(action)) {
                 if (!TopApplication.isUsdkReady) {
                     AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
-                    handler.removeCallbacksAndMessages(null);
                     handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
@@ -118,11 +119,12 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
                 }
                 if (BaseTrans.isTransRunning()) {
                     AppLog.w(TAG, "Transaction already running, ignoring REMOTE_SALE");
+                    setIntent(new Intent());
                     return;
                 }
                 String amount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
                 if (amount != null && !amount.isEmpty()) {
-                    AppLog.d(TAG, "Handling REMOTE_SALE: " + amount);
+                    AppLog.d(TAG, "Initiating REMOTE_SALE: " + amount);
                     TopApplication.isRuning = true;
                     hasDoTrans = true;
                     ThirdCallTrans remoteTrans = new ThirdCallTrans();

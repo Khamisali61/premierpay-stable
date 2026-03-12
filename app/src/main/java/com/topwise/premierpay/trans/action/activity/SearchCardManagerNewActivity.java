@@ -61,7 +61,7 @@ public class SearchCardManagerNewActivity extends BaseActivityWithTickForAction 
     private byte mode;
     private boolean canBack = true;
     private ImageView ivImgAction;
-    private ICardReader cardReader = TopUsdkManage.getInstance().getCardReader();
+    private ICardReader cardReader;
 
     private AnimationDrawable anim;
 
@@ -165,8 +165,15 @@ public class SearchCardManagerNewActivity extends BaseActivityWithTickForAction 
 
     @Override
     protected void setListeners() {
+        if (cardReader == null) {
+            cardReader = TopUsdkManage.getInstance().getCardReader();
+        }
         if (cardReader != null) {
             Device.openBlueLed();
+        } else {
+            AppLog.e(TAG, "cardReader is null in setListeners");
+            finish(new ActionResult(TransResult.ERR_CHECK_CARD, null));
+            return;
         }
         TransProcess.getInstance().preInit(AppCombinationHelper.getInstance().getAppCombinationList());
         cardReader.startFindCard(isSwipe(), isInsert(), isTap(), SEARCH_CARD_TIME / 1000,
