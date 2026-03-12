@@ -428,6 +428,10 @@ public class Component {
      */
     public static TransData transInit() {
         SysParam sysParam = TopApplication.sysParam;
+        if (sysParam == null) {
+            AppLog.e("Component", "sysParam is null in transInit");
+            return new TransData();
+        }
         String temp = "";
         TransData transData = new TransData();
         TransStatusSum transStatus = new TransStatusSum();

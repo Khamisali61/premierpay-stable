@@ -109,6 +109,7 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
             if ("REMOTE_SALE".equals(action)) {
                 if (!TopApplication.isUsdkReady) {
                     AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
+                    handler.removeCallbacksAndMessages(null);
                     handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
@@ -274,6 +275,7 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
             TopApplication.isRuning = false;
         }
         AppLog.d(TAG,"onResume " + TopApplication.isInstallDeviceService + ", isTransRunning: " + BaseTrans.isTransRunning());
+        setIntent(new Intent()); // Clean any stale remote intents
         handler.sendEmptyMessage(CHECK_PON_STATER);
         SmallScreenUtil.getInstance().showLogo("topwise.bmp");
         updateHeaderInfo();

@@ -184,10 +184,10 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Use PendingIntent with explicit targeting to maintain process identity and resolve SecurityException
+        // Use PendingIntent with explicit component targeting to maintain process identity and resolve SecurityException
         TopApplication.isRemoteSale = true;
-        Intent intent = new Intent(getApplicationContext(), MainActivity.class);
-        intent.setPackage(getPackageName());
+        Intent intent = new Intent();
+        intent.setClassName(getPackageName(), "com.topwise.premierpay.MainActivity");
         intent.setAction("REMOTE_SALE");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
@@ -198,16 +198,17 @@ public class IntegrationService extends Service {
         }
 
         try {
-            AppLog.d(TAG, "Dispatching REMOTE_SALE via PendingIntent");
-            PendingIntent pendingIntent = PendingIntent.getActivity(getApplicationContext(), 0, intent, pendingFlags);
+            AppLog.d(TAG, "Dispatching REMOTE_SALE via PendingIntent. Component: " + intent.getComponent());
+            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, pendingFlags);
             pendingIntent.send();
         } catch (Exception e) {
             AppLog.e(TAG, "PendingIntent dispatch failed: " + e.getMessage());
-            // Fallback to direct startActivity
+            // Final Fallback
             try {
-                getApplicationContext().startActivity(intent);
+                intent.setClass(this, MainActivity.class);
+                startActivity(intent);
             } catch (Exception e2) {
-                AppLog.e(TAG, "Direct startActivity fallback failed: " + e2.getMessage());
+                AppLog.e(TAG, "startActivity fallback failed: " + e2.getMessage());
             }
         }
     }
