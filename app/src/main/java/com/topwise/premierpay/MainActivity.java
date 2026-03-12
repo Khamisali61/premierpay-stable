@@ -112,13 +112,16 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
                     hasDoTrans = true;
                     ThirdCallTrans remoteTrans = new ThirdCallTrans();
                     remoteTrans.setAmt(amount);
-                    new TransSale(this, handler, new ATransaction.TransEndListener() {
+                    TransSale transSale = new TransSale(this, handler, new ATransaction.TransEndListener() {
                         @Override
                         public void onEnd(ActionResult result) {
                             TopApplication.isRemoteSale = false;
+                            hasDoTrans = false;
+                            TopApplication.isRuning = false;
                             transEndListener.onEnd(result);
                         }
-                    }, remoteTrans).execute();
+                    }, remoteTrans);
+                    transSale.execute();
                     return;
                 }
             }

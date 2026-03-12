@@ -84,9 +84,11 @@ public class SearchCardManagerNewActivity extends BaseActivityWithTickForAction 
        // rlSwipe = (RelativeLayout) findViewById(R.id.layout_msr);
 
         ivImgAction = (ImageView) findViewById(R.id.img_actions);
-        AnimationDrawable animationDrawable = (AnimationDrawable) ivImgAction.getBackground();
+        AnimationDrawable animationDrawable = (AnimationDrawable) ivImgAction.getDrawable();
         this.anim = animationDrawable;
-        animationDrawable.start();
+        if (animationDrawable != null) {
+            animationDrawable.start();
+        }
 
         if (isKeyin()) {
             rlInputPan.setVisibility(View.VISIBLE);
