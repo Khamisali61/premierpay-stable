@@ -181,13 +181,28 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Launch MainActivity with REMOTE_SALE action
+        // Launch MainActivity with REMOTE_SALE action using PendingIntent to maintain process identity
         TopApplication.isRemoteSale = true;
         Intent intent = new Intent(this, MainActivity.class);
+        intent.setPackage(getPackageName());
         intent.setAction("REMOTE_SALE");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
-        startActivity(intent);
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
+        try {
+            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, flags);
+            pendingIntent.send();
+            AppLog.d(TAG, "Sent REMOTE_SALE via PendingIntent");
+        } catch (PendingIntent.CanceledException e) {
+            AppLog.e(TAG, "PendingIntent Canceled: " + e.getMessage());
+            // Fallback
+            startActivity(intent);
+        }
     }
 
     @Override

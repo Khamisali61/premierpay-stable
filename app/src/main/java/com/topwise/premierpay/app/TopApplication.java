@@ -71,6 +71,7 @@ public class TopApplication extends Application {
 
     public static boolean isRuning; //Click the menu flag
     public static boolean isRemoteSale = false;
+    public static boolean isUsdkReady = false;
     public static boolean isInstallDeviceService;
     public static  ParameterBean parameterBean;
     private static final String TERMINAL_PARAMETER = "defaultParameterJson.json";
@@ -144,6 +145,7 @@ public class TopApplication extends Application {
         usdkManage.init(this,(ret)->{
             AppLog.i(TAG,"init ret:" + ret);
             if (ret) {
+                isUsdkReady = true;
                 // LogUtil.restrictLog(LogUtil.ERROR);
                 Device.enableHomeAndRecent(true);
                 // if("topwise".startsWith(BuildConfig.CHANNEL) && !Build.MODEL.equals("SK-210")) {

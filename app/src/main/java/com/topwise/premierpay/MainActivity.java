@@ -105,6 +105,16 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
         Intent intent = getIntent();
         if (intent != null) {
             if ("REMOTE_SALE".equals(intent.getAction())) {
+                if (!TopApplication.isUsdkReady) {
+                    AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
+                    handler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            loadParam();
+                        }
+                    }, 1000);
+                    return;
+                }
                 String amount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
                 if (amount != null && !amount.isEmpty()) {
                     AppLog.d(TAG, "Handling REMOTE_SALE: " + amount);
