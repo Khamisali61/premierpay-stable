@@ -170,7 +170,11 @@ public class ConsumeSuccessActivity extends BaseActivityWithTickForAction implem
             String responseCode = transData.getResponseCode();
             if (!TextUtils.isEmpty(responseCode)) {
                 ResponseCode rc = TopApplication.rspCode.parse(responseCode);
-                tvFailureReason.setText(rc.getMessage()); // e.g. "Insufficient Funds"
+                if (rc != null && !TextUtils.isEmpty(rc.getMessage())) {
+                    tvFailureReason.setText(rc.getMessage()); // e.g. "Insufficient Funds"
+                } else {
+                    tvFailureReason.setText("Declined (" + responseCode + ")");
+                }
             } else {
                 tvFailureReason.setText(getString(R.string.result_sucess_failure));
             }
@@ -208,6 +212,14 @@ public class ConsumeSuccessActivity extends BaseActivityWithTickForAction implem
         // Auto-Print Receipt for both Approved and Declined
         if (transData.isNeedPrint()) {
              handler.sendEmptyMessageDelayed(TIP_PRINT, 500);
+        } else if (TopApplication.isRemoteSale) {
+            AppLog.d(TAG, "Remote sale finished (no print), returning home in 3s...");
+            handler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    onClick(btnDone);
+                }
+            }, 3000);
         }
     }
 

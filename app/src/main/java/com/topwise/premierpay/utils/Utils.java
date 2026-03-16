@@ -81,12 +81,29 @@ public class Utils {
 
     public static String Yuntof(String yuan) {
         if (TextUtils.isEmpty(yuan)) return "";
-        return TopApplication.convert.amountMajorToMinUnit( yuan, IConvert.ECurrencyExponent.CURRENCY_EXPONENT_2 );
+        try {
+            return TopApplication.convert.amountMajorToMinUnit( yuan, IConvert.ECurrencyExponent.CURRENCY_EXPONENT_2 );
+        } catch (Exception e) {
+            AppLog.e("Utils", "Yuntof error for input '" + yuan + "': " + e.getMessage());
+            // If it's already only digits, assume it's already in minimum unit
+            if (yuan.matches("[0-9]+")) {
+                return yuan;
+            }
+            return "0";
+        }
     }
 
     public static String ftoYuan(String fen) {
         if (TextUtils.isEmpty(fen)) return "";
-        return TopApplication.convert.amountMinUnitToMajor ( fen, IConvert.ECurrencyExponent.CURRENCY_EXPONENT_2,true );
+        try {
+            // Memory: Numeric string parsing must be sanitized (removing non-digits) and wrapped in try-catch
+            String digits = fen.replaceAll("[^0-9]", "");
+            if (TextUtils.isEmpty(digits)) return "0.00";
+            return TopApplication.convert.amountMinUnitToMajor ( digits, IConvert.ECurrencyExponent.CURRENCY_EXPONENT_2,true );
+        } catch (Exception e) {
+            AppLog.e("Utils", "ftoYuan error for input '" + fen + "': " + e.getMessage());
+            return "0.00";
+        }
     }
 
     public static String ftoYuan(Long fen) {

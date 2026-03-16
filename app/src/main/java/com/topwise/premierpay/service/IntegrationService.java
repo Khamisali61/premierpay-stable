@@ -23,6 +23,7 @@ import com.topwise.premierpay.R;
 import com.topwise.premierpay.app.TopApplication;
 import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.EUIParamKeys;
+import com.topwise.premierpay.utils.Utils;
 
 import java.util.concurrent.TimeUnit;
 
@@ -167,7 +168,11 @@ public class IntegrationService extends Service {
     }
 
     private void wakeUpAndLaunchSale(String amount) {
-        AppLog.d(TAG, "wakeUpAndLaunchSale amount: " + amount);
+        AppLog.d(TAG, "wakeUpAndLaunchSale raw amount: " + amount);
+        // Sanitize amount: convert "1.00" to "100" for the SDK
+        String sanitizedAmount = Utils.Yuntof(amount);
+        AppLog.d(TAG, "wakeUpAndLaunchSale sanitized amount: " + sanitizedAmount);
+
         // Wake Lock
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (wakeLock == null) {
@@ -190,7 +195,7 @@ public class IntegrationService extends Service {
         intent.setClassName(getPackageName(), "com.topwise.premierpay.MainActivity");
         intent.setAction("REMOTE_SALE");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
+        intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), sanitizedAmount);
 
         int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

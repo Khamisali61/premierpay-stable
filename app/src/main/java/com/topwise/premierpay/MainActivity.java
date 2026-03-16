@@ -20,6 +20,7 @@ import com.topwise.premierpay.menu.AuthMenuActivity;
 import com.topwise.premierpay.menu.SettingMenuActivity;
 import com.topwise.premierpay.mpesa.MpesaStkActivity;
 import com.topwise.premierpay.param.SysParam;
+import com.topwise.premierpay.trans.BaseTrans;
 import com.topwise.premierpay.thirdcall.ThirdCall;
 import com.topwise.premierpay.trans.TransRefund;
 import com.topwise.premierpay.trans.TransSale;
@@ -100,56 +101,68 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
         loadParam();
     }
 
+    private String pendingRemoteAmount = null;
+
     @Override
     protected void loadParam() {
         Intent intent = getIntent();
-        if (intent != null) {
+        if (intent != null && intent.getAction() != null) {
             String action = intent.getAction();
             AppLog.d(TAG, "loadParam Action: " + action);
             if ("REMOTE_SALE".equals(action)) {
-                if (!TopApplication.isUsdkReady) {
-                    AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
-                    handler.removeCallbacksAndMessages(null);
-                    handler.postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            loadParam();
-                        }
-                    }, 1000);
-                    return;
-                }
-                if (BaseTrans.isTransRunning()) {
-                    AppLog.w(TAG, "Transaction already running, ignoring REMOTE_SALE");
-                    setIntent(new Intent());
-                    return;
-                }
-                String amount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
-                if (amount != null && !amount.isEmpty()) {
-                    AppLog.d(TAG, "Initiating REMOTE_SALE: " + amount);
-                    TopApplication.isRuning = true;
-                    hasDoTrans = true;
-                    ThirdCallTrans remoteTrans = new ThirdCallTrans();
-                    remoteTrans.setAmt(amount);
-                    TransSale transSale = new TransSale(this, handler, new ATransaction.TransEndListener() {
-                        @Override
-                        public void onEnd(ActionResult result) {
-                            AppLog.d(TAG, "REMOTE_SALE onEnd result: " + result.getRet());
-                            TopApplication.isRemoteSale = false;
-                            hasDoTrans = false;
-                            TopApplication.isRuning = false;
-                            if (transEndListener != null) {
-                                transEndListener.onEnd(result);
-                            }
-                        }
-                    }, remoteTrans);
-                    transSale.execute();
-                    setIntent(new Intent()); // Clear action
-                    return;
-                }
+                pendingRemoteAmount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
+                AppLog.d(TAG, "Captured REMOTE_SALE amount: " + pendingRemoteAmount);
+                setIntent(new Intent()); // Clear action to prevent re-triggering
             }
-            ThirdCall thirdCall = new ThirdCall(this, intent, handler);
-            thirdCall.doTrans();
         }
+
+        if (pendingRemoteAmount != null) {
+            if (!TopApplication.isUsdkReady) {
+                AppLog.w(TAG, "USDK not ready for REMOTE_SALE, retrying in 1s...");
+                handler.removeCallbacksAndMessages(null);
+                handler.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        loadParam();
+                    }
+                }, 1000);
+                return;
+            }
+
+            if (BaseTrans.isTransRunning()) {
+                AppLog.w(TAG, "Transaction already running, ignoring REMOTE_SALE");
+                pendingRemoteAmount = null;
+                TopApplication.isRemoteSale = false;
+                return;
+            }
+
+            if (!pendingRemoteAmount.isEmpty()) {
+                AppLog.d(TAG, "Initiating REMOTE_SALE: " + pendingRemoteAmount);
+                TopApplication.isRuning = true;
+                hasDoTrans = true;
+                ThirdCallTrans remoteTrans = new ThirdCallTrans();
+                remoteTrans.setAmt(pendingRemoteAmount);
+                pendingRemoteAmount = null;
+
+                TransSale transSale = new TransSale(this, handler, new ATransaction.TransEndListener() {
+                    @Override
+                    public void onEnd(ActionResult result) {
+                        AppLog.d(TAG, "REMOTE_SALE onEnd result: " + result.getRet());
+                        TopApplication.isRemoteSale = false;
+                        hasDoTrans = false;
+                        TopApplication.isRuning = false;
+                        if (transEndListener != null) {
+                            transEndListener.onEnd(result);
+                        }
+                    }
+                }, remoteTrans);
+                transSale.execute();
+                return;
+            }
+        }
+
+        ThirdCall thirdCall = new ThirdCall(this, getIntent(), handler);
+        thirdCall.doTrans();
     }
 
     @Override
