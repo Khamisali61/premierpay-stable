@@ -52,6 +52,10 @@ public class TransSale extends BaseTrans {
     public TransSale(Context context, Handler handler, TransEndListener transListener, ThirdCallTrans thirdCallTrans) {
          this(context, handler, transListener);
          this.thirdCallTrans = thirdCallTrans;
+         if (TopApplication.isRemoteSale) {
+             // Supermarket Ready: Bypass manual PAN input for remote sales
+             this.mode = ActionSearchCard.SearchMode.SWIPE | ActionSearchCard.SearchMode.INSERT | ActionSearchCard.SearchMode.TAP;
+         }
     }
 
     public TransSale(Context context, Handler handler, TransEndListener transListener, MDBCallTrans mdbCallTrans) {

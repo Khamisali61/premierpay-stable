@@ -25,6 +25,8 @@ import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.EUIParamKeys;
 import com.topwise.premierpay.utils.Utils;
 
+import org.json.JSONObject;
+
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.OkHttpClient;
@@ -37,7 +39,7 @@ import okio.ByteString;
 public class IntegrationService extends Service {
     private static final String TAG = "IntegrationService";
     private static final String CHANNEL_ID = "IntegrationServiceChannel";
-    private static final String WS_URL = "ws://212.22.185.4:18425";
+    private static final String BASE_WS_URL = "ws://212.22.185.4:18425/api/erp/bridge";
 
     private OkHttpClient client;
     private WebSocket webSocket;
@@ -95,9 +97,17 @@ public class IntegrationService extends Service {
     }
 
     private void initWebSocket() {
-        AppLog.d("ERP_Bridge", "Attempting connection to: " + WS_URL);
+        String sn = Device.getSn();
+        if (sn == null || sn.isEmpty()) {
+            AppLog.d(TAG, "Serial Number not ready for connection, retrying in 1s...");
+            new android.os.Handler(getMainLooper()).postDelayed(this::initWebSocket, 1000);
+            return;
+        }
+
+        String fullUrl = BASE_WS_URL + "?sn=" + sn;
+        AppLog.d("ERP_Bridge", "Attempting connection to: " + fullUrl);
         Request request = new Request.Builder()
-                .url(WS_URL)
+                .url(fullUrl)
                 .addHeader("User-Agent", "PremierPay T6 Terminal")
                 .addHeader("Host", "212.22.185.4")
                 .build();
@@ -109,7 +119,7 @@ public class IntegrationService extends Service {
         @Override
         public void onOpen(WebSocket webSocket, Response response) {
             AppLog.d(TAG, "WebSocket Opened");
-            sendSerialNumberWithRetry(webSocket, 0);
+            sendSerialNumber(webSocket);
         }
 
         @Override
@@ -140,19 +150,16 @@ public class IntegrationService extends Service {
         }
     }
 
-    private void sendSerialNumberWithRetry(WebSocket webSocket, int retryCount) {
-        String sn = Device.getSn();
-        if ((sn == null || sn.isEmpty()) && retryCount < 5) {
-            AppLog.d(TAG, "Serial Number not ready, retrying... " + (retryCount + 1));
-            new android.os.Handler(getMainLooper()).postDelayed(() -> sendSerialNumberWithRetry(webSocket, retryCount + 1), 1000);
-        } else {
-            if (sn != null && !sn.isEmpty()) {
-                webSocket.send("{\"sn\": \"" + sn + "\"}");
-                AppLog.d(TAG, "Sent SN: " + sn);
-            } else {
-                AppLog.w("ERP_Bridge", "Cannot connect: SN is still null");
-                AppLog.e(TAG, "Failed to retrieve Serial Number after retries");
-            }
+    private void sendSerialNumber(WebSocket webSocket) {
+        try {
+            String sn = Device.getSn();
+            JSONObject regJson = new JSONObject();
+            regJson.put("sn", sn != null ? sn : "UNKNOWN");
+            regJson.put("action", "REGISTER");
+            webSocket.send(regJson.toString());
+            AppLog.d(TAG, "Sent SN Registration: " + regJson.toString());
+        } catch (Exception e) {
+            AppLog.e(TAG, "Failed to send registration: " + e.getMessage());
         }
     }
 
