@@ -80,6 +80,9 @@ public abstract class BaseTrans extends ATransaction {
             if (!TextUtils.isEmpty(thirdCallTrans.getOrderNo())) {
                 transData.setOrigTransNo(Long.valueOf(thirdCallTrans.getOrderNo()));
             }
+            if (!TextUtils.isEmpty(thirdCallTrans.getErpRef())) {
+                transData.setReserved(thirdCallTrans.getErpRef());
+            }
             transData.setNeedPrint(thirdCallTrans.getIsNeedPrintReceipt());
         }
         if (mdbCallTrans!=null){

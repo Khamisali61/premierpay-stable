@@ -302,13 +302,13 @@ public class ConsumeSuccessActivity extends BaseActivityWithTickForAction implem
             case TIP_PRINT_END:
                 testExit();
                 if (TopApplication.isRemoteSale) {
-                    AppLog.d(TAG, "Remote sale finished, returning home...");
+                    AppLog.d(TAG, "Remote sale finished (print end), returning home in 3s...");
                     handler.postDelayed(new Runnable() {
                         @Override
                         public void run() {
                             onClick(btnDone);
                         }
-                    }, 2000);
+                    }, 3000);
                 }
                 break;
         }

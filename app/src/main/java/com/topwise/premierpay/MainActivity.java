@@ -102,6 +102,7 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
     }
 
     private String pendingRemoteAmount = null;
+    private String pendingRemoteRef = null;
 
     @Override
     protected void loadParam() {
@@ -111,7 +112,8 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
             AppLog.d(TAG, "loadParam Action: " + action);
             if ("REMOTE_SALE".equals(action)) {
                 pendingRemoteAmount = intent.getStringExtra(EUIParamKeys.TRANS_AMOUNT.toString());
-                AppLog.d(TAG, "Captured REMOTE_SALE amount: " + pendingRemoteAmount);
+                pendingRemoteRef = intent.getStringExtra("ERP_REF");
+                AppLog.d(TAG, "Captured REMOTE_SALE amount: " + pendingRemoteAmount + ", ref: " + pendingRemoteRef);
                 setIntent(new Intent()); // Clear action to prevent re-triggering
             }
         }
@@ -142,7 +144,10 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
                 hasDoTrans = true;
                 ThirdCallTrans remoteTrans = new ThirdCallTrans();
                 remoteTrans.setAmt(pendingRemoteAmount);
+                remoteTrans.setErpRef(pendingRemoteRef);
+                remoteTrans.setIsNeedPrintReceipt(true); // Always print for remote sale
                 pendingRemoteAmount = null;
+                pendingRemoteRef = null;
 
                 TransSale transSale = new TransSale(this, handler, new ATransaction.TransEndListener() {
                     @Override

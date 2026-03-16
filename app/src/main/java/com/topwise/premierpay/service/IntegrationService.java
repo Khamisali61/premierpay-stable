@@ -167,15 +167,15 @@ public class IntegrationService extends Service {
         try {
             SaleCommand command = gson.fromJson(text, SaleCommand.class);
             if (command != null && "REMOTE_SALE".equals(command.getAction())) {
-                wakeUpAndLaunchSale(command.getAmount());
+                wakeUpAndLaunchSale(command.getAmount(), command.getRef());
             }
         } catch (Exception e) {
             AppLog.e(TAG, "Error parsing message: " + e.getMessage());
         }
     }
 
-    private void wakeUpAndLaunchSale(String amount) {
-        AppLog.d(TAG, "wakeUpAndLaunchSale raw amount: " + amount);
+    private void wakeUpAndLaunchSale(String amount, String ref) {
+        AppLog.d(TAG, "wakeUpAndLaunchSale raw amount: " + amount + ", ref: " + ref);
         // Sanitize amount: convert "1.00" to "100" for the SDK
         String sanitizedAmount = Utils.Yuntof(amount);
         AppLog.d(TAG, "wakeUpAndLaunchSale sanitized amount: " + sanitizedAmount);
@@ -203,6 +203,7 @@ public class IntegrationService extends Service {
         intent.setAction("REMOTE_SALE");
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), sanitizedAmount);
+        intent.putExtra("ERP_REF", ref);
 
         int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -248,6 +249,7 @@ public class IntegrationService extends Service {
     private static class SaleCommand {
         private String action;
         private String amount;
+        private String ref;
 
         public String getAction() {
             return action;
@@ -255,6 +257,10 @@ public class IntegrationService extends Service {
 
         public String getAmount() {
             return amount;
+        }
+
+        public String getRef() {
+            return ref;
         }
     }
 }

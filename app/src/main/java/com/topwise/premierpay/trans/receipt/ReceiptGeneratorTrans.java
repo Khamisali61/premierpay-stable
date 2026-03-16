@@ -134,6 +134,13 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         temp = context.getString(R.string.receipt_en_ref_no)+transData.getRefNo();
         textUnit = new   PrintItemObj(temp);
         list.add(textUnit);
+
+        if (!TextUtils.isEmpty(transData.getReserved())) {
+            temp = "ERP REF:" + transData.getReserved();
+            textUnit = new PrintItemObj(temp);
+            list.add(textUnit);
+        }
+
         String year = transData.getDatetime().substring(0,4);
         String date = transData.getDate();
         String time = transData.getTime();
@@ -349,6 +356,11 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         //系统参考号
         temp = transData.getRefNo();
         template.add(1,new TextUnit(context.getString(R.string.receipt_en_ref_no), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
+
+        if (!TextUtils.isEmpty(transData.getReserved())) {
+            template.add(1, new TextUnit("ERP REF:", NORMAL, Align.LEFT), 1, new TextUnit(transData.getReserved(), NORMAL, Align.RIGHT));
+        }
+
         String year = transData.getDatetime().substring(0,4);
         String date = transData.getDate();
         String time = transData.getTime();
@@ -574,6 +586,10 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             temp = transData.getRefNo();
             if (DataUtils.isNullString(temp)) temp= "";
             page.addLine().addUnit(context.getString(R.string.receipt_en_ref_no) +temp,NORMAL, EAlign.LEFT);
+
+            if (!TextUtils.isEmpty(transData.getReserved())) {
+                page.addLine().addUnit("ERP REF:" + transData.getReserved(), NORMAL, EAlign.LEFT);
+            }
         }
 
         temp = Utils.getTransDataTime(transData);

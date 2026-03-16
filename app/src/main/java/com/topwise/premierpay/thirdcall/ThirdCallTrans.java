@@ -16,6 +16,7 @@ public class ThirdCallTrans {
     public String counterNo;
     public String projectTag;
     public String amt;
+    public String erpRef;
 
     public boolean getIsNeedPrintReceipt() {
         return isNeedPrintReceipt;
@@ -63,5 +64,13 @@ public class ThirdCallTrans {
 
     public void setAmt(String amt) {
         this.amt = amt;
+    }
+
+    public String getErpRef() {
+        return erpRef;
+    }
+
+    public void setErpRef(String erpRef) {
+        this.erpRef = erpRef;
     }
 }
