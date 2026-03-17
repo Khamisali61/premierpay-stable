@@ -61,218 +61,11 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         this.isRePrint = isReprint;
         this.receiptMax = receiptMax;
     }
-    public void printRemote(){
-        String temp = "",temp1 = "";
-        Context context = TopApplication.mApp;
-
-        ETransType eTransType = ETransType.valueOf(transData.getTransType());
-
-        List<PrintItemObj> list = new ArrayList<>();
-        PrintItemObj textUnit = new PrintItemObj(context.getString(R.string.pos_ticket), PrinterConstant.FontSize.LARGE,false, PrintItemObj.ALIGN.CENTER);
-        list.add(textUnit);
-
-        temp = context.getString(R.string.receipt_en_merchant_name)+TopApplication.sysParam.get(SysParam.MERCH_NAME);
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-
-          //商户编号
-        temp = context.getString(R.string.receipt_en_merchant_code)+"00000000000001";
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-        // 终端编号  操作员
-
-        temp = context.getString(R.string.receipt_en_terminal_code_space)+TopApplication.sysParam.get(SysParam.TERMINAL_ID);
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-
-
-        temp = context.getString(R.string.receipt_en_oper_id_space)+"01";
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-
-        //卡号
-        int enterMode = transData.getEnterMode();
-        temp = Utils.maskedCardNo(transData.getPan());
-        if (enterMode == Component.EnterMode.MANAUL) {
-            temp += " M";
-        } else if (enterMode == Component.EnterMode.SWIPE) {
-            temp += " S";
-        } else if (enterMode == Component.EnterMode.INSERT) {
-            temp += " I";
-        } else if (enterMode == Component.EnterMode.CLSS_PBOC || enterMode == Component.EnterMode.QPBOC) {
-            temp += " C";
-        }
-        textUnit = new PrintItemObj(temp, PrinterConstant.FontSize.LARGE,true, PrintItemObj.ALIGN.CENTER);
-        list.add(textUnit);
-        //交易类型
-        textUnit = new PrintItemObj(eTransType.getTransName().toUpperCase(), PrinterConstant.FontSize.LARGE,false, PrintItemObj.ALIGN.CENTER);
-        list.add(textUnit);
-
-        //有效期
-
-        temp = context.getString(R.string.receipt_en_card_date)+transData.getExpDate();
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-        //流水
-        temp =context.getString(R.string.receipt_en_trans_no)+ String.format("%06d",transData.getTransNo());
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-        temp1 =context.getString(R.string.receipt_en_batch_num_colon)+ String.format("%06d",transData.getBatchNo());
-        textUnit = new   PrintItemObj(temp1);
-        list.add(textUnit);
-        //授权码
-
-        temp = context.getString(R.string.receipt_en_auth_code)+transData.getAuthCode();
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-        temp = context.getString(R.string.receipt_en_ref_no)+transData.getRefNo();
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-
-        if (!TextUtils.isEmpty(transData.getReserved())) {
-            temp = "ERP REF:" + transData.getReserved();
-            textUnit = new PrintItemObj(temp);
-            list.add(textUnit);
-        }
-
-        String year = transData.getDatetime().substring(0,4);
-        String date = transData.getDate();
-        String time = transData.getTime();
-
-        temp = year + "/" + date.substring(0, 2) + "/" + date.substring(2, 4) + " "
-                + time.substring(0, 2) + ":" + time.substring(2, 4) + ":" + time.substring(4);
-        //时间日期
-        temp = context.getString(R.string.receipt_en_date)+temp;
-        textUnit = new   PrintItemObj(temp);
-        list.add(textUnit);
-        String curr = TopApplication.sysParam.get(SysParam.APP_PARAM_TRANS_CURRENCY_SYMBOL);
-
-        temp = curr+":"+Utils.ftoYuan(transData.getAmount());
-
-        textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.LARGE,true, PrintItemObj.ALIGN.CENTER);
-        list.add(textUnit);
-
-        if (transData.getTransresult() != TransResult.SUCC) {
-            String reason = TransResult.getMessage(context, transData.getTransresult());
-            // Map specific response code if available
-            String rspCode = transData.getResponseCode();
-            if (!TextUtils.isEmpty(rspCode)) {
-                 // Try to get message from ResponseCode map if available in TopApplication
-                 // Assuming standard mapping or fallback to TransResult
-                 // For now, appending raw code or relying on TransResult if generic
-                 if ("51".equals(rspCode)) reason = "Insufficient Funds";
-                 else if ("55".equals(rspCode)) reason = "Incorrect PIN";
-                 // ... add other common ones if TransResult doesn't cover them
-            }
-
-            temp = "Reason: " + reason;
-            textUnit = new PrintItemObj(temp, PrinterConstant.FontSize.NORMAL, true, PrintItemObj.ALIGN.CENTER);
-            list.add(textUnit);
-        }
-
-        //AID	    M	Tag 84
-        //App Name	M	Tag 9F12
-        //TC	    M	Tag 9F26 (2GAC)
-        //TVR	    M	Tag 95 (2GAC)
-        //TSI	    M	Tag 9B (2GAC)
-        //Card Holder Name	M	Tag 5F20
-        //AID  Appname
-        temp = transData.getAid();
-        if (!TextUtils.isEmpty(temp)){
-            temp = "AID:" + temp;
-            textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-            list.add(textUnit);
-        }
-        temp = transData.getEmvAppName();
-        if (!TextUtils.isEmpty(temp)){
-            temp = "APPNAME:" + temp;
-            textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-            list.add(textUnit);
-        }
-        temp = transData.getTc();
-        if (!TextUtils.isEmpty(temp)){
-            temp = "TC:" + temp;
-            textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-            list.add(textUnit);
-        }
-        temp = transData.getTvr();
-        temp1 = transData.getTsi();
-        if (!TextUtils.isEmpty(temp) && !TextUtils.isEmpty(temp1)){
-            temp ="TVR:" + temp + "  TSI:" + temp1;
-            textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-            list.add(textUnit);
-        }
-        //TVR  TSI
-
-        //MTI 0210 - DE52
-        //0 - Signature
-        //1 – PIN verified OK, Signature not required.
-        //2 - PIN verified OK, Signature not required.
-        //3 – (Blank)
-        //4 – Signature
-        temp = transData.getCardHolderName();
-        if (!TextUtils.isEmpty(temp)) {
-            textUnit = new   PrintItemObj(temp);
-            list.add(textUnit);
-        }
-
-
-        if (isRePrint){
-            temp = context.getString(R.string.receipt_print_agian);
-            textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-            list.add(textUnit);
-            if ("VOID".equals(transData.getTransState())){
-                temp = context.getString(R.string.receipt_had_void);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-                list.add(textUnit);
-            }
-        }
-        /********Sign ******/
-        textUnit = new   PrintItemObj("\n");
-        list.add(textUnit);
-
-        temp = context.getString(R.string.receipt_en_verify);
-        textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-        list.add(textUnit);
-        //
-        if (receiptMax == 3){
-            if (receiptNo == 0) {
-                temp = context.getString(R.string.receipt_stub_acquire);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL);
-                list.add(textUnit);
-            } else if (receiptNo == 1) {
-                temp = context.getString(R.string.receipt_stub_merchant);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL,false,PrintItemObj.ALIGN.CENTER);
-                list.add(textUnit);
-            } else {
-                temp = context.getString(R.string.receipt_stub_user);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL,false,PrintItemObj.ALIGN.CENTER);
-                list.add(textUnit);
-            }
-        }else { //1 - 2
-            if (receiptNo == 0){
-                temp = context.getString(R.string.receipt_stub_merchant);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL,false,PrintItemObj.ALIGN.CENTER);
-                list.add(textUnit);
-
-                textUnit = new   PrintItemObj("\n\n");
-                list.add(textUnit);
-            }else {
-                temp = context.getString(R.string.receipt_stub_user);
-                textUnit = new   PrintItemObj(temp,PrinterConstant.FontSize.SMALL,false,PrintItemObj.ALIGN.CENTER);
-                list.add(textUnit);
-            }
-        }
+    public void printRemote() {
         AidlPrinter printer = TopApplication.usdkManage.getPrinter();
         try {
-            printer.printText(list,null);
-            printer.start(null);
+            printer.addRuiImage(generateBinmap(), 0);
+            printer.printRuiQueue(null);
         } catch (RemoteException e) {
             e.printStackTrace();
         }
@@ -282,200 +75,108 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
     @Override
     public Bitmap generateBinmap() {
         PrintTemplate template = PrintTemplate.getInstance();
-        String temp = "",temp1 = "";
+        String temp = "", temp1 = "";
         Context context = TopApplication.mApp;
-        Typeface typeface = Typeface.createFromAsset(context.getAssets(),"Topwise65.ttf");
+        Typeface typeface = Typeface.createFromAsset(context.getAssets(), "Topwise65.ttf");
         template.init(context, typeface);
         template.clear();
-        // 凭单抬头
 
         ETransType eTransType = ETransType.valueOf(transData.getTransType());
+        String divider = "--------------------------------";
 
-        List<TextUnit> list = new ArrayList<>();
-        TextUnit textUnit = new TextUnit(context.getString(R.string.pos_ticket), LARGE, Align.CENTER);
-        list.add(textUnit);
-//        Bitmap imageLogoFile = Utils.getImageFromAssetsFile();
-//        ImageUnit imageUnit = new ImageUnit(Align.RIGHT,imageLogoFile, imageLogoFile.getWidth(), imageLogoFile.getHeight());
-//        template.add(imageUnit,list);
-        // 商户名称
-//        Bitmap imageLogoFile = Utils.getImageFromAssetsFile();
-//        ImageUnit imageUnit = new ImageUnit(Align.RIGHT,imageLogoFile, imageLogoFile.getWidth(), imageLogoFile.getHeight());
-//        template.add(imageUnit);
-        // 商户名称
-        temp = TopApplication.sysParam.get(SysParam.MERCH_NAME);
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_merchant_name), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
-        //商户编号
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_merchant_code) , NORMAL, Align.LEFT),1,new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_ID) , NORMAL, Align.RIGHT));
-
-        // 终端编号  操作员
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_terminal_code_space) , NORMAL, Align.LEFT),1,new TextUnit(TopApplication.sysParam.get(SysParam.TERMINAL_ID) , NORMAL, Align.RIGHT));
-
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_oper_id_space) , NORMAL, Align.LEFT),1,new TextUnit("01" , NORMAL, Align.RIGHT));
-
-        //发卡行 收单行
-        temp = transData.getIsserCode();
-        if (DataUtils.isNullString(temp)) temp = "";
-        temp1 = transData.getAcqCode();
-        if (DataUtils.isNullString(temp1)) temp1 = "";
-
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_card_issue)  , NORMAL, Align.LEFT),1,new TextUnit(temp , NORMAL, Align.RIGHT));
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_card_acquire)  , NORMAL, Align.LEFT),1,new TextUnit(temp1 , NORMAL, Align.RIGHT));
-
-
-        //卡号
-        int enterMode = transData.getEnterMode();
-        temp = Utils.maskedCardNo(transData.getPan());
-        if (enterMode == Component.EnterMode.MANAUL) {
-            temp += " M";
-        } else if (enterMode == Component.EnterMode.SWIPE) {
-            temp += " S";
-        } else if (enterMode == Component.EnterMode.INSERT) {
-            temp += " I";
-        } else if (enterMode == Component.EnterMode.CLSS_PBOC || enterMode == Component.EnterMode.QPBOC) {
-            temp += " C";
-        }
-        template.add(new TextUnit(temp, LARGE, Align.CENTER).setBold(true));
-
-        //交易类型
-        template.add(new TextUnit(eTransType.getTransName().toUpperCase() , PrinterConstant.FontSize.LARGE, Align.CENTER));
-
-        //有效期
-        temp = transData.getExpDate();
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_card_date), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
-
-
-        //流水
-        temp = String.format("%06d",transData.getTransNo());
-        temp1 = String.format("%06d",transData.getBatchNo());
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_trans_no), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
-        // 批次
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_batch_num_colon), NORMAL, Align.LEFT),1,new TextUnit(temp1, NORMAL, Align.RIGHT));
-        //授权码
-        temp = transData.getAuthCode();
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_auth_code), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
-        //系统参考号
-        temp = transData.getRefNo();
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_ref_no), NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
-
-        if (!TextUtils.isEmpty(transData.getReserved())) {
-            template.add(1, new TextUnit("ERP REF:", NORMAL, Align.LEFT), 1, new TextUnit(transData.getReserved(), NORMAL, Align.RIGHT));
+        // Header
+        android.graphics.Bitmap logo = android.graphics.BitmapFactory.decodeResource(context.getResources(), R.mipmap.premier_pay_logo);
+        if (logo != null) {
+            template.add(new ImageUnit(Align.CENTER, logo, 150, 150));
         }
 
-        String year = transData.getDatetime().substring(0,4);
+        template.add(new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_NAME), LARGE, Align.CENTER).setBold(true));
+        String address = TopApplication.sysParam.get(SysParam.LOCATION_INFO);
+        if (!TextUtils.isEmpty(address)) {
+            template.add(new TextUnit(address, NORMAL, Align.CENTER));
+        }
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+
+        // Grid Layout
+        String year = transData.getDatetime().substring(0, 4);
         String date = transData.getDate();
         String time = transData.getTime();
+        String formattedDate = year + "/" + date.substring(0, 2) + "/" + date.substring(2, 4);
+        String formattedTime = time.substring(0, 2) + ":" + time.substring(2, 4) + ":" + time.substring(4);
 
-        temp = year + "/" + date.substring(0, 2) + "/" + date.substring(2, 4) + " "
-                + time.substring(0, 2) + ":" + time.substring(2, 4) + ":" + time.substring(4);
-        //时间日期
-        template.add(1,new TextUnit(context.getString(R.string.receipt_en_date) , NORMAL, Align.LEFT),1,new TextUnit(temp, NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("DATE", NORMAL, Align.LEFT), 1, new TextUnit(formattedDate, NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("TIME", NORMAL, Align.LEFT), 1, new TextUnit(formattedTime, NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("TID", NORMAL, Align.LEFT), 1, new TextUnit(TopApplication.sysParam.get(SysParam.TERMINAL_ID), NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("MID", NORMAL, Align.LEFT), 1, new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_ID), NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("BATCH", NORMAL, Align.LEFT), 1, new TextUnit(String.format("%06d", transData.getBatchNo()), NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("STAN", NORMAL, Align.LEFT), 1, new TextUnit(String.format("%06d", transData.getTransNo()), NORMAL, Align.RIGHT));
+        template.add(1, new TextUnit("RRN", NORMAL, Align.LEFT), 1, new TextUnit(transData.getRefNo(), NORMAL, Align.RIGHT));
 
+        if (!TextUtils.isEmpty(transData.getReserved())) {
+            template.add(1, new TextUnit("ERP REF", NORMAL, Align.LEFT), 1, new TextUnit(transData.getReserved(), NORMAL, Align.RIGHT));
+        }
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
+        // Card Info
+        int enterMode = transData.getEnterMode();
+        String modeStr = "";
+        if (enterMode == Component.EnterMode.INSERT) modeStr = "CHIP";
+        else if (enterMode == Component.EnterMode.CLSS_PBOC || enterMode == Component.EnterMode.QPBOC) modeStr = "CL";
+        else if (enterMode == Component.EnterMode.SWIPE) modeStr = "SWIPE";
+        else modeStr = "MANUAL";
+
+        template.add(1, new TextUnit(transData.getEmvAppName() != null ? transData.getEmvAppName() : "CARD", NORMAL, Align.LEFT), 1, new TextUnit(modeStr, NORMAL, Align.RIGHT));
+        template.add(new TextUnit(Utils.maskedCardNo(transData.getPan()), LARGE, Align.CENTER).setBold(true));
+        template.add(new TextUnit(eTransType.getTransName().toUpperCase(), LARGE, Align.CENTER));
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+
+        // Totals
         temp = Utils.ftoYuan(transData.getAmount());
-        //金额
-        String curr = TopApplication.sysParam.get(SysParam.APP_PARAM_TRANS_CURRENCY_SYMBOL);
+        template.add(new TextUnit("KES " + temp, LARGE, Align.CENTER).setBold(true));
 
-        template.add(new TextUnit(curr+temp, LARGE, Align.CENTER).setBold(true));
-
-        if (transData.getTransresult() != TransResult.SUCC) {
+        // Status
+        if (transData.getTransresult() == TransResult.SUCC) {
+            template.add(new TextUnit("APPROVED", LARGE, Align.CENTER).setBold(true));
+        } else {
+            template.add(new TextUnit("DECLINED", LARGE, Align.CENTER).setBold(true));
             String reason = TransResult.getMessage(context, transData.getTransresult());
-            String rspCode = transData.getResponseCode();
-            if (!TextUtils.isEmpty(rspCode)) {
-                 if ("51".equals(rspCode)) reason = "Insufficient Funds";
-                 else if ("55".equals(rspCode)) reason = "Incorrect PIN";
-            }
-            template.add(new TextUnit("Reason: " + reason, NORMAL, Align.CENTER).setBold(true));
+            template.add(new TextUnit(reason, NORMAL, Align.CENTER));
+        }
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+
+        // EMV Block
+        if (!TextUtils.isEmpty(transData.getAid())) {
+            template.add(1, new TextUnit("AID", SMALL, Align.LEFT), 1, new TextUnit(transData.getAid(), SMALL, Align.RIGHT));
+        }
+        if (!TextUtils.isEmpty(transData.getTc())) {
+            template.add(1, new TextUnit("TC", SMALL, Align.LEFT), 1, new TextUnit(transData.getTc(), SMALL, Align.RIGHT));
+        }
+        if (!TextUtils.isEmpty(transData.getTvr())) {
+            template.add(1, new TextUnit("TVR", SMALL, Align.LEFT), 1, new TextUnit(transData.getTvr(), SMALL, Align.RIGHT));
+        }
+        if (!TextUtils.isEmpty(transData.getTsi())) {
+            template.add(1, new TextUnit("TSI", SMALL, Align.LEFT), 1, new TextUnit(transData.getTsi(), SMALL, Align.RIGHT));
         }
 
-        //AID	    M	Tag 84
-        //App Name	M	Tag 9F12
-        //TC	    M	Tag 9F26 (2GAC)
-        //TVR	    M	Tag 95 (2GAC)
-        //TSI	    M	Tag 9B (2GAC)
-        //Card Holder Name	M	Tag 5F20
-        //AID  Appname
-        temp = transData.getAid();
-        if (!TextUtils.isEmpty(temp))
-            template.add(new TextUnit("AID:" + temp, SMALL, Align.LEFT));
-        temp = transData.getEmvAppName();
-        if (!TextUtils.isEmpty(temp))
-            template.add(new TextUnit("APPNAME:" + temp, SMALL, Align.LEFT));
-        temp = transData.getTc();
-        if (!TextUtils.isEmpty(temp))
-            template.add(new TextUnit("TC:" + temp, SMALL, Align.LEFT));
-        temp = transData.getTvr();
-        temp1 = transData.getTsi();
-        if (!TextUtils.isEmpty(temp) && !TextUtils.isEmpty(temp1))
-            template.add(new TextUnit("TVR:" + temp + "  TSI:" + temp1, SMALL, Align.LEFT));
-        //TVR  TSI
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
-        //MTI 0210 - DE52
-        //0 - Signature
-        //1 – PIN verified OK, Signature not required.
-        //2 - PIN verified OK, Signature not required.
-        //3 – (Blank)
-        //4 – Signature
-        temp = transData.getCardHolderName();
-        if (!TextUtils.isEmpty(temp)) {
-            template.add(new TextUnit(temp, NORMAL, Align.LEFT));
-        }
-        temp = transData.getElecSignature();
-        if ((!TextUtils.isEmpty(temp) ) && ("Y".equals(TopApplication.sysParam.get(SysParam.PARAM_ELEC_SIGN))) ){
-            FileInputStream fis = null;
-            try {
-                fis = new FileInputStream(Utils.getEsignPath(context)+temp);
-                int length = fis.available();
-                byte [] buffer = new byte[length];
-                fis.read(buffer);
-                Bitmap bitmap = TopApplication.topImage.getImgProcessing().jbigToBitmap(buffer);
-                template.add(new ImageUnit(Align.CENTER,bitmap,bitmap.getWidth(),bitmap.getHeight()));
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }finally {
-                if(fis!= null){
-                    try {
-                        fis.close();
-                    } catch (IOException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-        }else{
-            template.add(new TextUnit("\n"));
+        // Footer
+        template.add(new TextUnit("v2.1.1_211", SMALL, Align.CENTER));
+
+        String copyLabel = "";
+        if (receiptMax == 3) {
+            if (receiptNo == 0) copyLabel = "ACQUIRER COPY";
+            else if (receiptNo == 1) copyLabel = "MERCHANT COPY";
+            else copyLabel = "CUSTOMER COPY";
+        } else {
+            if (receiptNo == 0) copyLabel = "MERCHANT COPY";
+            else copyLabel = "CUSTOMER COPY";
         }
 
-
-
-        if (isRePrint){
-            //template.add(new TextUnit("\n"));
-            template.add(new TextUnit(context.getString(R.string.receipt_print_agian),NORMAL, Align.LEFT));
-            if ("VOID".equals(transData.getTransState())){
-                template.add(new TextUnit(context.getString(R.string.receipt_had_void),NORMAL, Align.LEFT));
-            }
-        }
-
-        template.add(new TextUnit(context.getString(R.string.receipt_en_verify),SMALL, Align.CENTER));
-        //
-        if (receiptMax == 3){
-            if (receiptNo == 0) {
-                template.add(new TextUnit(context.getString(R.string.receipt_stub_acquire),SMALL, Align.CENTER));
-            } else if (receiptNo == 1) {
-                template.add(new TextUnit(context.getString(R.string.receipt_stub_merchant),SMALL, Align.CENTER));
-            } else {
-                template.add(new TextUnit(context.getString(R.string.receipt_stub_user),SMALL, Align.CENTER));
-            }
-        }else { //1 - 2
-            if (receiptNo == 0){
-                template.add(new TextUnit(context.getString(R.string.receipt_stub_merchant),SMALL, Align.CENTER));
-            }else {
-                template.add(new TextUnit(context.getString(R.string.receipt_stub_user),SMALL, Align.CENTER));
-            }
-        }
-
-        template.add(new TextUnit(getTerminalandAppVersion(),SMALL, Align.CENTER));
+        // Inverted-like simulation using bold and maybe more padding if SDK doesn't support true inversion
+        template.add(new TextUnit(copyLabel, LARGE, Align.CENTER).setBold(true));
         template.add(new TextUnit("\n\n\n"));
+
         return template.getPrintBitmap();
     }
 
