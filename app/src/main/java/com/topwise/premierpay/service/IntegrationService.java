@@ -202,8 +202,11 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        Intent intent = new Intent(this, InputAmountActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        TopApplication.isRemoteSale = true;
+
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.setAction("REMOTE_SALE");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), sanitizedAmount);
         intent.putExtra("ERP_REF", ref);
 

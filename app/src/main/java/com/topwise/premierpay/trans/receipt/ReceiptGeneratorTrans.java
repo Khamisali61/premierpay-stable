@@ -87,7 +87,17 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         // Header
         android.graphics.Bitmap logo = android.graphics.BitmapFactory.decodeResource(context.getResources(), R.mipmap.premier_pay_logo);
         if (logo != null) {
-            template.add(new ImageUnit(Align.CENTER, logo, 300, 300));
+            template.add(new TextUnit("\n"));
+            template.add(new ImageUnit(Align.CENTER, logo, 300, 100)); // Adjusted height for better whitespace
+            template.add(new TextUnit("\n"));
+        }
+
+        if (isRePrint) {
+            template.add(new TextUnit("*** DUPLICATE ***", LARGE, Align.CENTER).setBold(true));
+            if ("VOID".equals(transData.getTransState())) {
+                template.add(new TextUnit("--- TRANSACTION VOIDED ---", NORMAL, Align.CENTER));
+            }
+            template.add(new TextUnit("\n"));
         }
 
         template.add(new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_NAME), LARGE, Align.CENTER).setBold(true));
@@ -95,7 +105,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         if (!TextUtils.isEmpty(address)) {
             template.add(new TextUnit(address, NORMAL, Align.CENTER));
         }
-        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
         // Grid Layout
         String year = transData.getDatetime().substring(0, 4);
@@ -115,7 +125,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         if (!TextUtils.isEmpty(transData.getReserved())) {
             template.add(1, new TextUnit("ERP REF", NORMAL, Align.LEFT), 1, new TextUnit(transData.getReserved(), NORMAL, Align.RIGHT));
         }
-        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
         // Card Info
         int enterMode = transData.getEnterMode();
@@ -133,13 +143,15 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         // Totals
         temp = Utils.ftoYuan(transData.getAmount());
         template.add(new TextUnit("KES " + temp, LARGE, Align.CENTER).setBold(true));
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
         // Status
+        String rspCode = transData.getResponseCode();
         if (transData.getTransresult() == TransResult.SUCC) {
-            template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit("00", NORMAL, Align.RIGHT));
+            if (TextUtils.isEmpty(rspCode)) rspCode = "00";
+            template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
             template.add(new TextUnit("APPROVED", LARGE, Align.CENTER).setBold(true));
         } else {
-            String rspCode = transData.getResponseCode();
             if (!TextUtils.isEmpty(rspCode)) {
                 template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
             }
@@ -147,7 +159,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             String reason = TransResult.getMessage(context, transData.getTransresult());
             template.add(new TextUnit(reason, NORMAL, Align.CENTER));
         }
-        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
+        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
         // EMV Block
         if (!TextUtils.isEmpty(transData.getAid())) {
@@ -178,9 +190,8 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             else copyLabel = "CUSTOMER COPY";
         }
 
-        // Inverted-like simulation using bold and maybe more padding if SDK doesn't support true inversion
         template.add(new TextUnit(copyLabel, LARGE, Align.CENTER).setBold(true));
-        template.add(new TextUnit("\n\n\n"));
+        template.add(new TextUnit("\n\n\n\n"));
 
         return template.getPrintBitmap();
     }
@@ -310,9 +321,9 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         page.addLine().addUnit(context.getString(R.string.receipt_en_amount_sale) ,NORMAL, EAlign.LEFT);
         if (transType == ETransType.TRANS_QR_VOID ||transType == ETransType.TRANS_QR_REFUND
                 ||transType == ETransType.TRANS_VOID  ||transType == ETransType.TRANS_REFUND ){
-            page.addLine().addUnit("RMB: -"+temp ,NORMAL, EAlign.CENTER);
+            page.addLine().addUnit("KES: -"+temp ,NORMAL, EAlign.CENTER);
         }else {
-            page.addLine().addUnit("RMB: "+temp ,NORMAL, EAlign.CENTER);
+            page.addLine().addUnit("KES: "+temp ,NORMAL, EAlign.CENTER);
         }
 
         if (transData.getTransresult() != TransResult.SUCC) {

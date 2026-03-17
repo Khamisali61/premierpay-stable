@@ -81,54 +81,42 @@ public class TransPayPass extends AClssKernelBaseTrans {
                 return new EmvOutCome(EmvErrorCode.CLSS_TERMINATE, ETransStatus.END_APPLICATION, ETransStep.CLSS_SET_AID_PARAMS_TO_KERNEL);
             }
 
-            AppLog.d(TAG, "entryL2 delCandListCurApp nRet: " + nRet);
-            //caixh-add
-            if (currentAid.startsWith("A0000000041010")) {
-                kernalList.addTlv("DF8117",new byte[]{(byte) 0xE0});
-                kernalList.addTlv("DF811B",new byte[]{(byte) 0xB0});
-                kernalList.addTlv("DF8118",new byte[]{(byte) 0x60});
-                kernalList.addTlv("DF8119",new byte[]{(byte) 0x08});
-                kernalList.addTlv("DF811F",new byte[]{(byte) 0x08});
-                kernalList.addTlv("9F1D",new byte[]{0x6C,0x00,(byte)0x80,0x00,0x00,0x00,0x00,0x00});
+            AppLog.d(TAG, "entryL2 setKernalData for Aid: " + currentAid);
+            // Unified Mastercard configuration for all MC AIDs (starts with A000000004)
+            // Fixes wearable error -10669 (ERR_CLSS_MC_GPO_6985) by ensuring mandatory tags and enabling CDCVM
+            if (currentAid.startsWith("A000000004")) {
+                kernalList.addTlv("DF8117", new byte[]{(byte) 0xE0});
+                kernalList.addTlv("DF811B", new byte[]{(byte) 0xB0});
+
+                // CVM Capability - CVM Required. Enable Online PIN (0x40), Signature (0x20) where applicable, and CDCVM (0x08)
+                byte cvmCap = (byte) (currentAid.startsWith("A0000000043060") ? 0x48 : 0x68);
+                kernalList.addTlv("DF8118", new byte[]{cvmCap});
+
+                // CVM Capability - No CVM Required. Enable CDCVM (0x08)
+                kernalList.addTlv("DF8119", new byte[]{(byte) 0x08});
+                kernalList.addTlv("DF811F", new byte[]{(byte) 0x08});
+
+                if (currentAid.startsWith("A0000000043060")) {
+                    kernalList.addTlv("9F1D", new byte[]{0x4C, 0x00, (byte) 0x80, 0x00, 0x00, 0x00, 0x00, 0x00});
+                } else {
+                    kernalList.addTlv("9F1D", new byte[]{0x6C, 0x00, (byte) 0x80, 0x00, 0x00, 0x00, 0x00, 0x00});
+                }
+
                 if (clssTransParam.isbSupSimpleProc()) {
                     kernalList.addTlv("DF8120", "0000000000");
                     kernalList.addTlv("DF8122", "0000000000");
                     kernalList.addTlv("DF8121", "FFFFFFFFFF");
                 } else {
-                    kernalList.addTlv("DF8120", "F45084800C");
-                    kernalList.addTlv("DF8122", "F45084800C");
-                    kernalList.addTlv("DF8121", "0000000000");
+                    String tac = currentAid.startsWith("A0000000043060") ? "F45004800C" : "F45084800C";
+                    kernalList.addTlv("DF8120", tac);
+                    kernalList.addTlv("DF8122", tac);
+                    kernalList.addTlv("DF8121", currentAid.startsWith("A0000000043060") ? "0000800000" : "0000000000");
                 }
-                // 测试
-                kernalList.addTlv("DF8123", "000000000000");
+
+                kernalList.addTlv("DF8123", currentAid.startsWith("A0000000043060") ? "000000000001" : "000000000000");
                 kernalList.addTlv("DF8124", "000001000000");
                 kernalList.addTlv("DF8125", "000001000000");
                 kernalList.addTlv("DF8126", "000000100000");
-            }else if (currentAid.startsWith("A0000000043060")){
-                kernalList.addTlv("DF8117",new byte[]{(byte) 0xE0});
-                kernalList.addTlv("DF811B",new byte[]{(byte) 0xB0});
-                kernalList.addTlv("DF8118",new byte[]{(byte) 0x40});
-                kernalList.addTlv("DF8119",new byte[]{(byte) 0x08});
-                kernalList.addTlv("DF811F",new byte[]{(byte) 0x08});
-                kernalList.addTlv("9F1D",new byte[]{0x4C,0x00,(byte)0x80,0x00,0x00,0x00,0x00,0x00});
-                if (clssTransParam.isbSupSimpleProc()) {
-                    kernalList.addTlv("DF8120", "0000000000");
-                    kernalList.addTlv("DF8122", "0000000000");
-                    kernalList.addTlv("DF8121", "FFFFFFFFFF");
-                } else {
-                    kernalList.addTlv("DF8120", "F45004800C");
-                    kernalList.addTlv("DF8122", "F45004800C");
-                    kernalList.addTlv("DF8121", "0000800000");
-                }
-                // 测试
-                kernalList.addTlv("DF8123", "000000000001");
-                kernalList.addTlv("DF8124", "000001000000");
-                kernalList.addTlv("DF8125", "000001000000");
-                kernalList.addTlv("DF8126", "000000100000");
-            } else {
-                // Default Mastercard tags
-                kernalList.addTlv("9F1D",new byte[]{0x6C,0x00,(byte)0x80,0x00,0x00,0x00,0x00,0x00});
-                kernalList.addTlv("DF811B",new byte[]{(byte) 0xB0});
             }
 
 
@@ -427,7 +415,7 @@ public class TransPayPass extends AClssKernelBaseTrans {
                 EmvCapk emvCapk = AppFindCapkParamsProc(BytesUtil.hexString2Bytes(aid), tlvCapkIndex[0]);
                 if (emvCapk != null) {
                     res = paypass.addCAPK(emvCapk);
-                    AppLog.d(TAG, "amexPay addCAPK res: " + res);
+                    AppLog.d(TAG, "paypass addCAPK res: " + res);
                     if (res == EmvErrorCode.CLSS_OK) {
                         return true;
                     }
