@@ -87,7 +87,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         // Header
         android.graphics.Bitmap logo = android.graphics.BitmapFactory.decodeResource(context.getResources(), R.mipmap.premier_pay_logo);
         if (logo != null) {
-            template.add(new ImageUnit(Align.CENTER, logo, 150, 150));
+            template.add(new ImageUnit(Align.CENTER, logo, 300, 300));
         }
 
         template.add(new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_NAME), LARGE, Align.CENTER).setBold(true));
@@ -95,7 +95,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         if (!TextUtils.isEmpty(address)) {
             template.add(new TextUnit(address, NORMAL, Align.CENTER));
         }
-        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
 
         // Grid Layout
         String year = transData.getDatetime().substring(0, 4);
@@ -115,7 +115,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         if (!TextUtils.isEmpty(transData.getReserved())) {
             template.add(1, new TextUnit("ERP REF", NORMAL, Align.LEFT), 1, new TextUnit(transData.getReserved(), NORMAL, Align.RIGHT));
         }
-        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
 
         // Card Info
         int enterMode = transData.getEnterMode();
@@ -128,7 +128,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         template.add(1, new TextUnit(transData.getEmvAppName() != null ? transData.getEmvAppName() : "CARD", NORMAL, Align.LEFT), 1, new TextUnit(modeStr, NORMAL, Align.RIGHT));
         template.add(new TextUnit(Utils.maskedCardNo(transData.getPan()), LARGE, Align.CENTER).setBold(true));
         template.add(new TextUnit(eTransType.getTransName().toUpperCase(), LARGE, Align.CENTER));
-        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
 
         // Totals
         temp = Utils.ftoYuan(transData.getAmount());
@@ -136,13 +136,18 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
 
         // Status
         if (transData.getTransresult() == TransResult.SUCC) {
+            template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit("00", NORMAL, Align.RIGHT));
             template.add(new TextUnit("APPROVED", LARGE, Align.CENTER).setBold(true));
         } else {
+            String rspCode = transData.getResponseCode();
+            if (!TextUtils.isEmpty(rspCode)) {
+                template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
+            }
             template.add(new TextUnit("DECLINED", LARGE, Align.CENTER).setBold(true));
             String reason = TransResult.getMessage(context, transData.getTransresult());
             template.add(new TextUnit(reason, NORMAL, Align.CENTER));
         }
-        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
 
         // EMV Block
         if (!TextUtils.isEmpty(transData.getAid())) {
@@ -158,7 +163,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             template.add(1, new TextUnit("TSI", SMALL, Align.LEFT), 1, new TextUnit(transData.getTsi(), SMALL, Align.RIGHT));
         }
 
-        template.add(new TextUnit(divider, NORMAL, Align.CENTER));
+        template.add(new TextUnit("\n", NORMAL, Align.CENTER));
 
         // Footer
         template.add(new TextUnit("v2.1.1_211", SMALL, Align.CENTER));

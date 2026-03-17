@@ -21,6 +21,7 @@ import com.topwise.manager.AppLog;
 import com.topwise.premierpay.MainActivity;
 import com.topwise.premierpay.R;
 import com.topwise.premierpay.app.TopApplication;
+import com.topwise.premierpay.trans.action.InputAmountActivity;
 import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.EUIParamKeys;
 import com.topwise.premierpay.utils.Utils;
@@ -39,13 +40,14 @@ import okio.ByteString;
 public class IntegrationService extends Service {
     private static final String TAG = "IntegrationService";
     private static final String CHANNEL_ID = "IntegrationServiceChannel";
-    private static final String BASE_WS_URL = "ws://212.22.185.4:18425/api/erp/bridge";
+    private static final String BASE_WS_URL = "ws://212.22.185.4:18425";
 
     private OkHttpClient client;
     private WebSocket webSocket;
     private PowerManager.WakeLock wakeLock;
     private KeyguardManager.KeyguardLock keyguardLock;
     private Gson gson = new Gson();
+    private int snRetryCount = 0;
 
     @Override
     public void onCreate() {
@@ -99,12 +101,18 @@ public class IntegrationService extends Service {
     private void initWebSocket() {
         String sn = Device.getSn();
         if (sn == null || sn.isEmpty()) {
-            AppLog.d(TAG, "Serial Number not ready for connection, retrying in 1s...");
-            new android.os.Handler(getMainLooper()).postDelayed(this::initWebSocket, 1000);
-            return;
+            if (snRetryCount < 5) {
+                snRetryCount++;
+                AppLog.d(TAG, "Serial Number not ready for connection, retrying " + snRetryCount + "/5 in 1s...");
+                new android.os.Handler(getMainLooper()).postDelayed(this::initWebSocket, 1000);
+                return;
+            } else {
+                AppLog.e(TAG, "Failed to retrieve Serial Number after 5 retries. Proceeding with UNKNOWN.");
+                sn = "UNKNOWN";
+            }
         }
 
-        String fullUrl = BASE_WS_URL + "?sn=" + sn;
+        String fullUrl = BASE_WS_URL;
         AppLog.d("ERP_Bridge", "Attempting connection to: " + fullUrl);
         Request request = new Request.Builder()
                 .url(fullUrl)
@@ -155,7 +163,6 @@ public class IntegrationService extends Service {
             String sn = Device.getSn();
             JSONObject regJson = new JSONObject();
             regJson.put("sn", sn != null ? sn : "UNKNOWN");
-            regJson.put("action", "REGISTER");
             webSocket.send(regJson.toString());
             AppLog.d(TAG, "Sent SN Registration: " + regJson.toString());
         } catch (Exception e) {
@@ -175,10 +182,9 @@ public class IntegrationService extends Service {
     }
 
     private void wakeUpAndLaunchSale(String amount, String ref) {
-        AppLog.d(TAG, "wakeUpAndLaunchSale raw amount: " + amount + ", ref: " + ref);
-        // Sanitize amount: convert "1.00" to "100" for the SDK
+        AppLog.d(TAG, "wakeUpAndLaunchSale amount: " + amount + ", ref: " + ref);
         String sanitizedAmount = Utils.Yuntof(amount);
-        AppLog.d(TAG, "wakeUpAndLaunchSale sanitized amount: " + sanitizedAmount);
+        AppLog.d(TAG, "Sanitized amount: " + sanitizedAmount);
 
         // Wake Lock
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -196,34 +202,12 @@ public class IntegrationService extends Service {
         }
         keyguardLock.disableKeyguard();
 
-        // Use PendingIntent with explicit component targeting to maintain process identity and resolve SecurityException
-        TopApplication.isRemoteSale = true;
-        Intent intent = new Intent();
-        intent.setClassName(getPackageName(), "com.topwise.premierpay.MainActivity");
-        intent.setAction("REMOTE_SALE");
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent intent = new Intent(this, InputAmountActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra(EUIParamKeys.TRANS_AMOUNT.toString(), sanitizedAmount);
         intent.putExtra("ERP_REF", ref);
 
-        int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
-        }
-
-        try {
-            AppLog.d(TAG, "Dispatching REMOTE_SALE via PendingIntent. Component: " + intent.getComponent());
-            PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, intent, pendingFlags);
-            pendingIntent.send();
-        } catch (Exception e) {
-            AppLog.e(TAG, "PendingIntent dispatch failed: " + e.getMessage());
-            // Final Fallback
-            try {
-                intent.setClass(this, MainActivity.class);
-                startActivity(intent);
-            } catch (Exception e2) {
-                AppLog.e(TAG, "startActivity fallback failed: " + e2.getMessage());
-            }
-        }
+        startActivity(intent);
     }
 
     @Override
