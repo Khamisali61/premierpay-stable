@@ -308,7 +308,9 @@ public class SearchCardManagerNewActivity extends BaseActivityWithTickForAction 
 
     public void onPause() {
         super.onPause();
-        this.anim.stop();
+        if (this.anim != null) {
+            this.anim.stop();
+        }
         SmallScreenUtil.getInstance().showMessage("Emv process");
     }
 }
