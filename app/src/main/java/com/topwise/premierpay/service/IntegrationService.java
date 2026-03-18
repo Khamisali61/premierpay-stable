@@ -40,8 +40,7 @@ import okio.ByteString;
 public class IntegrationService extends Service {
     private static final String TAG = "IntegrationService";
     private static final String CHANNEL_ID = "IntegrationServiceChannel";
-    // Modified to .5 based on reachable transaction host
-    private static final String BASE_WS_URL = "ws://212.22.185.5:18425";
+    private static final String BASE_WS_URL = "ws://212.22.185.4:18425/api/erp/bridge";
 
     private OkHttpClient client;
     private WebSocket webSocket;
@@ -117,7 +116,7 @@ public class IntegrationService extends Service {
             }
         }
 
-        String fullUrl = BASE_WS_URL;
+        String fullUrl = BASE_WS_URL + "?sn=" + sn;
         AppLog.d("ERP_Bridge", "Attempting connection to: " + fullUrl);
         Request request = new Request.Builder()
                 .url(fullUrl)
