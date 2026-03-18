@@ -87,8 +87,7 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         // Header
         android.graphics.Bitmap logo = android.graphics.BitmapFactory.decodeResource(context.getResources(), R.mipmap.premier_pay_logo);
         if (logo != null) {
-            template.add(new TextUnit("\n"));
-            template.add(new ImageUnit(Align.CENTER, logo, 300, 100)); // Adjusted height for better whitespace
+            template.add(new ImageUnit(Align.CENTER, logo, 320, 120)); // Increased scaling, removed top margin
             template.add(new TextUnit("\n"));
         }
 
@@ -117,8 +116,6 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         template.add(1, new TextUnit("DATE", NORMAL, Align.LEFT), 1, new TextUnit(formattedDate, NORMAL, Align.RIGHT));
         template.add(1, new TextUnit("TIME", NORMAL, Align.LEFT), 1, new TextUnit(formattedTime, NORMAL, Align.RIGHT));
         template.add(1, new TextUnit("TID", NORMAL, Align.LEFT), 1, new TextUnit(TopApplication.sysParam.get(SysParam.TERMINAL_ID), NORMAL, Align.RIGHT));
-        template.add(1, new TextUnit("MID", NORMAL, Align.LEFT), 1, new TextUnit(TopApplication.sysParam.get(SysParam.MERCH_ID), NORMAL, Align.RIGHT));
-        template.add(1, new TextUnit("BATCH", NORMAL, Align.LEFT), 1, new TextUnit(String.format("%06d", transData.getBatchNo()), NORMAL, Align.RIGHT));
         template.add(1, new TextUnit("STAN", NORMAL, Align.LEFT), 1, new TextUnit(String.format("%06d", transData.getTransNo()), NORMAL, Align.RIGHT));
         template.add(1, new TextUnit("RRN", NORMAL, Align.LEFT), 1, new TextUnit(transData.getRefNo(), NORMAL, Align.RIGHT));
 
@@ -152,12 +149,15 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
             template.add(new TextUnit("APPROVED", LARGE, Align.CENTER).setBold(true));
         } else {
-            if (!TextUtils.isEmpty(rspCode)) {
-                template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
-            }
+            if (TextUtils.isEmpty(rspCode)) rspCode = "FF";
+            template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
             template.add(new TextUnit("DECLINED", LARGE, Align.CENTER).setBold(true));
+
             String reason = TransResult.getMessage(context, transData.getTransresult());
-            template.add(new TextUnit(reason, NORMAL, Align.CENTER));
+            if ("51".equals(rspCode)) reason = "INSUFFICIENT FUNDS";
+            else if ("55".equals(rspCode)) reason = "INCORRECT PIN";
+
+            template.add(new TextUnit(reason.toUpperCase(), NORMAL, Align.CENTER));
         }
         template.add(new TextUnit(divider, NORMAL, Align.CENTER));
 
@@ -329,11 +329,13 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         if (transData.getTransresult() != TransResult.SUCC) {
             String reason = TransResult.getMessage(context, transData.getTransresult());
             String rspCode = transData.getResponseCode();
+            if (TextUtils.isEmpty(rspCode)) rspCode = "FF";
             if (!TextUtils.isEmpty(rspCode)) {
-                 if ("51".equals(rspCode)) reason = "Insufficient Funds";
-                 else if ("55".equals(rspCode)) reason = "Incorrect PIN";
+                 if ("51".equals(rspCode)) reason = "INSUFFICIENT FUNDS";
+                 else if ("55".equals(rspCode)) reason = "INCORRECT PIN";
             }
-            page.addLine().addUnit("Reason: " + reason, NORMAL, EAlign.CENTER);
+            page.addLine().addUnit("RESP CODE: " + rspCode, NORMAL, EAlign.LEFT);
+            page.addLine().addUnit("Reason: " + reason.toUpperCase(), NORMAL, EAlign.CENTER);
         }
 
         //AID	    M	Tag 84

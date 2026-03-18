@@ -40,7 +40,8 @@ import okio.ByteString;
 public class IntegrationService extends Service {
     private static final String TAG = "IntegrationService";
     private static final String CHANNEL_ID = "IntegrationServiceChannel";
-    private static final String BASE_WS_URL = "ws://212.22.185.4:18425";
+    // Modified to .5 based on reachable transaction host
+    private static final String BASE_WS_URL = "ws://212.22.185.5:18425";
 
     private OkHttpClient client;
     private WebSocket webSocket;
@@ -98,7 +99,11 @@ public class IntegrationService extends Service {
         return START_STICKY;
     }
 
-    private void initWebSocket() {
+    private synchronized void initWebSocket() {
+        if (webSocket != null) {
+            webSocket.cancel(); // Cancel any existing connection
+        }
+
         String sn = Device.getSn();
         if (sn == null || sn.isEmpty()) {
             if (snRetryCount < 5) {
@@ -117,7 +122,6 @@ public class IntegrationService extends Service {
         Request request = new Request.Builder()
                 .url(fullUrl)
                 .addHeader("User-Agent", "PremierPay T6 Terminal")
-                .addHeader("Host", "212.22.185.4")
                 .build();
 
         webSocket = client.newWebSocket(request, new IntegrationWebSocketListener());
@@ -138,23 +142,26 @@ public class IntegrationService extends Service {
 
         @Override
         public void onClosing(WebSocket webSocket, int code, String reason) {
+            AppLog.d(TAG, "WebSocket Closing: " + code + " / " + reason);
             webSocket.close(1000, null);
-            AppLog.d(TAG, "Closing: " + code + " / " + reason);
+        }
+
+        @Override
+        public void onClosed(WebSocket webSocket, int code, String reason) {
+            AppLog.d(TAG, "WebSocket Closed: " + code + " / " + reason);
+            scheduleReconnect();
         }
 
         @Override
         public void onFailure(WebSocket webSocket, Throwable t, @Nullable Response response) {
             String errorMessage = (t != null) ? t.getMessage() : "Unknown error";
             int responseCode = (response != null) ? response.code() : -1;
-            String responseBody = "";
-            try {
-                if (response != null && response.body() != null) {
-                    responseBody = response.body().string();
-                }
-            } catch (Exception e) {}
-            AppLog.e("ERP_Bridge", "Connect Fail: " + errorMessage + " (Code: " + responseCode + ") Body: " + responseBody);
-            // Retry connection after some time
-            new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 10000); // Increased retry delay
+            AppLog.e("ERP_Bridge", "Connect Fail: " + errorMessage + " (Code: " + responseCode + ")");
+            scheduleReconnect();
+        }
+
+        private void scheduleReconnect() {
+            new android.os.Handler(getMainLooper()).postDelayed(() -> initWebSocket(), 5000);
         }
     }
 
