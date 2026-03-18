@@ -25,6 +25,7 @@ import com.topwise.premierpay.param.SysParam;
 import com.topwise.premierpay.trans.model.Component;
 import com.topwise.premierpay.trans.model.Device;
 import com.topwise.premierpay.trans.model.ETransType;
+import com.topwise.premierpay.trans.model.ResponseCode;
 import com.topwise.premierpay.trans.model.TransData;
 import com.topwise.premierpay.trans.model.TransResult;
 import com.topwise.premierpay.utils.Utils;
@@ -87,7 +88,8 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         // Header
         android.graphics.Bitmap logo = android.graphics.BitmapFactory.decodeResource(context.getResources(), R.mipmap.premier_pay_logo);
         if (logo != null) {
-            template.add(new ImageUnit(Align.CENTER, logo, 320, 120)); // Increased scaling, removed top margin
+            // Increased scaling to 420 as requested (Note: T6 standard is 384, but SDK may handle downscaling/centering)
+            template.add(new ImageUnit(Align.CENTER, logo, 420, 180));
             template.add(new TextUnit("\n"));
         }
 
@@ -153,9 +155,15 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
             template.add(1, new TextUnit("RESP CODE", NORMAL, Align.LEFT), 1, new TextUnit(rspCode, NORMAL, Align.RIGHT));
             template.add(new TextUnit("DECLINED", LARGE, Align.CENTER).setBold(true));
 
-            String reason = TransResult.getMessage(context, transData.getTransresult());
-            if ("51".equals(rspCode)) reason = "INSUFFICIENT FUNDS";
-            else if ("55".equals(rspCode)) reason = "INCORRECT PIN";
+            String reason = "";
+            ResponseCode rc = TopApplication.rspCode.parse(rspCode);
+            // Fix: Terminal screen uses TopApplication.rspCode.parse(rspCode) for host errors.
+            // Matching POS screen exactly for decline text.
+            if (rc != null && !TextUtils.isEmpty(rc.getMessage()) && !rc.getMessage().equalsIgnoreCase("Unknow")) {
+                reason = rc.getMessage();
+            } else {
+                reason = TransResult.getMessage(context, transData.getTransresult());
+            }
 
             template.add(new TextUnit(reason.toUpperCase(), NORMAL, Align.CENTER));
         }
@@ -327,13 +335,17 @@ public class ReceiptGeneratorTrans implements IReceiptGenerator {
         }
 
         if (transData.getTransresult() != TransResult.SUCC) {
-            String reason = TransResult.getMessage(context, transData.getTransresult());
             String rspCode = transData.getResponseCode();
             if (TextUtils.isEmpty(rspCode)) rspCode = "FF";
-            if (!TextUtils.isEmpty(rspCode)) {
-                 if ("51".equals(rspCode)) reason = "INSUFFICIENT FUNDS";
-                 else if ("55".equals(rspCode)) reason = "INCORRECT PIN";
+
+            String reason = "";
+            ResponseCode rc = TopApplication.rspCode.parse(rspCode);
+            if (rc != null && !TextUtils.isEmpty(rc.getMessage()) && !rc.getMessage().equalsIgnoreCase("Unknow")) {
+                reason = rc.getMessage();
+            } else {
+                reason = TransResult.getMessage(context, transData.getTransresult());
             }
+
             page.addLine().addUnit("RESP CODE: " + rspCode, NORMAL, EAlign.LEFT);
             page.addLine().addUnit("Reason: " + reason.toUpperCase(), NORMAL, EAlign.CENTER);
         }
