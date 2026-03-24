@@ -87,6 +87,16 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
         if (btnReports != null) btnReports.setOnClickListener(this);
         if (btnMpesa != null) btnMpesa.setOnClickListener(this);
         if (btnSettings != null) btnSettings.setOnClickListener(this);
+
+        // Explicitly set icons for Refund and Reports
+        View ivRefund = findViewById(R.id.iv_refund);
+        if (ivRefund != null && ivRefund instanceof android.widget.ImageView) {
+            ((android.widget.ImageView)ivRefund).setImageResource(R.drawable.ic_refund);
+        }
+        View ivReports = findViewById(R.id.iv_reports);
+        if (ivReports != null && ivReports instanceof android.widget.ImageView) {
+            ((android.widget.ImageView)ivReports).setImageResource(R.drawable.ic_reports);
+        }
     }
 
     @Override
