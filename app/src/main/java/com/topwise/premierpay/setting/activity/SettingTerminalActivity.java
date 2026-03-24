@@ -41,6 +41,7 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
     private TextView tVtime;
     private TextView tVmerchantNumber;
     private TextView tVterminalNumber;
+    private TextView tVmerchantNo;
     private TextView tVmerchantName;
     private TextView tVmerchantLocation;
     private TextView tVmerchantCity;
@@ -93,6 +94,20 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
                         InputType.TYPE_CLASS_TEXT,
                         8,
                         tVterminalNumber);
+                break;
+            case R.id.rl_set_merchant_no:
+                if (dialogEditSureCancel != null){
+                    dialogEditSureCancel.dismiss();
+                    dialogEditSureCancel = null;
+                }
+                final String mNo= tVmerchantNo.getText().toString();
+                setTerminalParam(v.getId(),
+                        getString(R.string.set_merchant_no),
+                        mNo,
+                        getString(R.string.set_merchant_num_please),
+                        InputType.TYPE_CLASS_TEXT,
+                        15,
+                        tVmerchantNo);
                 break;
             case R.id.rl_set_merchant_name:
                 final String nNumber= tVmerchantName.getText().toString();
@@ -189,6 +204,7 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
 
         tVmerchantNumber = (TextView)findViewById(R.id.tv_merchant_num);
         tVterminalNumber = (TextView)findViewById(R.id.tv_terminal_num);
+        tVmerchantNo     = (TextView)findViewById(R.id.tv_merchant_no);
         tVmerchantName   = (TextView)findViewById(R.id.tv_merchant_name);
         tVcallTicketid = (TextView)findViewById(R.id.tv_call_ticket_id);
         tVmerchantLocation   = (TextView)findViewById(R.id.tv_merchant_location);
@@ -206,6 +222,12 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
         if (!TextUtils.isEmpty(temp)) {
             AppLog.i(TAG,temp);
             tVterminalNumber.setText(temp);
+        }
+
+        temp = TopApplication.sysParam.get(SysParam.MERCHANT_NO);
+        if (!TextUtils.isEmpty(temp)) {
+            AppLog.i(TAG,temp);
+            tVmerchantNo.setText(temp);
         }
 
         temp = TopApplication.sysParam.get(SysParam.MERCH_NAME);
@@ -305,6 +327,9 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
                                 } else if (type == 2) {
                                     TopApplication.sysParam.set(SysParam.PARAM_MCC,merchant_n);
                                     tVMcc.setText(merchant_n);
+                                } else if (type == 3) {
+                                    TopApplication.sysParam.set(SysParam.MERCHANT_NO, merchant_n);
+                                    tVmerchantNo.setText(merchant_n);
                                 }
                             }else {
                                 TopToast.showFailToast(SettingTerminalActivity.this, getString(R.string.set_security_code_err));
@@ -400,6 +425,15 @@ public class SettingTerminalActivity extends BaseActivityWithTickForAction imple
                             m.what = CHEXK_PASS;
                             m.obj = text;
                             m.arg1 = 1;
+                            handler.handleMessage(m);
+                        }
+                        break;
+                    case R.id.rl_set_merchant_no:
+                        if (!TextUtils.isEmpty(text)) {
+                            Message m = new Message();
+                            m.what = CHEXK_PASS;
+                            m.obj = text;
+                            m.arg1 = 3;
                             handler.handleMessage(m);
                         }
                         break;

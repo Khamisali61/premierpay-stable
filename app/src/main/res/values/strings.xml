@@ -406,7 +406,8 @@
     <string name="om_cleartrade_menu_script">Clear script notifications</string>
     <string name="om_cleartrade_menu_black_list">Clear blacklist data</string>
 
-    <string name="set_merchant_num">Merchant number</string>
+    <string name="set_merchant_num">Account number</string>
+    <string name="set_merchant_no">Merchant number</string>
     <string name="set_merchant_name">Merchant name</string>
     <string name="set_terminal_num">Terminal number</string>
     <string name="set_merchant_location">Merchant location</string>

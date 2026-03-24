@@ -62,6 +62,7 @@ public class SysParam {
     public static final String MERCH_ID = "MERCH_ID";
     public static final String PARAM_MCC = "PARAM_MCC";
     public static final String TERMINAL_ID = "TERMINAL_ID";
+    public static final String MERCHANT_NO = "MERCHANT_NO";
     public static final String MERCH_NAME = "MERCH_NAME";
 
     /*****************************************************************
@@ -378,6 +379,7 @@ public class SysParam {
         mkv.encode(HOSTPORT,BuildConfig.PROT);
         mkv.encode(MERCH_ID, BuildConfig.MERCHANT); // 商户号898650170110218
         mkv.encode(TERMINAL_ID, BuildConfig.TERMINAL); // 终端号65546881
+        mkv.encode(MERCHANT_NO, BuildConfig.MERCHANT);
         mkv.encode(PARAM_MCC, "0081"); // MCC
         mkv.encode(MERCH_NAME, "Premier Bank"); // 中文商户名
         mkv.encode(APP_PRINT, "2"); //打印
@@ -471,6 +473,7 @@ public class SysParam {
             add(SEC_MNGPWD); //
             add(SEC_SECPWD); //
             add(MERCH_ID); //
+            add(MERCHANT_NO);
             add(PARAM_MCC); //
             add(MERCH_NAME); //
             add(TERMINAL_ID); //

@@ -61,6 +61,47 @@
             android:paddingRight="@dimen/padding_right"
             android:clickable="true"
             android:onClick="onClick"
+            android:id="@+id/rl_set_merchant_no"
+            android:background="@drawable/drawable_setting"
+            android:layout_width="match_parent"
+            android:layout_height="50dp">
+
+            <TextView
+
+                android:text="@string/set_merchant_no"
+                android:gravity="center_vertical"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_alignParentLeft="true">
+
+            </TextView>
+
+            <TextView
+                android:id="@+id/tv_merchant_no"
+                android:gravity="center_vertical"
+                android:layout_toLeftOf="@id/tv_back_mno"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent">
+
+            </TextView>
+
+            <ImageView
+                android:id="@+id/tv_back_mno"
+                android:src="@mipmap/jiantt"
+                android:layout_alignParentRight="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true">
+
+            </ImageView>
+
+        </RelativeLayout>
+        <RelativeLayout
+            android:layout_marginTop="@dimen/padding_top"
+            android:paddingLeft="@dimen/padding_left"
+            android:paddingRight="@dimen/padding_right"
+            android:clickable="true"
+            android:onClick="onClick"
             android:id="@+id/rl_set_terminal"
             android:background="@drawable/drawable_setting"
             android:layout_width="match_parent"
