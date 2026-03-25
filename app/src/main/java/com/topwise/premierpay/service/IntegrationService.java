@@ -40,7 +40,7 @@ import okio.ByteString;
 public class IntegrationService extends Service {
     private static final String TAG = "IntegrationService";
     private static final String CHANNEL_ID = "IntegrationServiceChannel";
-    private static final String BASE_WS_URL = "ws://212.22.185.4:18425/api/erp/bridge";
+    private static final String BASE_WS_URL = "ws://212.22.185.4:18425";
 
     private OkHttpClient client;
     private WebSocket webSocket;
@@ -116,10 +116,9 @@ public class IntegrationService extends Service {
             }
         }
 
-        String fullUrl = BASE_WS_URL + "?sn=" + sn;
-        AppLog.d("ERP_Bridge", "Attempting connection to: " + fullUrl);
+        AppLog.d("ERP_Bridge", "Attempting connection to: " + BASE_WS_URL);
         Request request = new Request.Builder()
-                .url(fullUrl)
+                .url(BASE_WS_URL)
                 .addHeader("User-Agent", "PremierPay T6 Terminal")
                 .build();
 

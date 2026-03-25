@@ -238,7 +238,8 @@ public class TransSale extends BaseTrans {
             @Override
             public void onStart(AAction action) {
                 ((ActionInputTransData) action).setParam(getCurrentContext(), handler, title,1)
-                        .setInputLine1("", 9, false);
+                        .setInputLine1("", 9, false)
+                        .setAmount(transData.getAmount());
             }
         }));
 
@@ -332,7 +333,7 @@ public class TransSale extends BaseTrans {
             }
         }));
 
-        if (TextUtils.isEmpty(transData.getAmount())) {
+        if (TextUtils.isEmpty(transData.getAmount()) || TopApplication.isRemoteSale) {
             gotoState(State.ENTER_AMOUNT.toString());
         } else {
             gotoState(State.CHECK_CARD.toString());

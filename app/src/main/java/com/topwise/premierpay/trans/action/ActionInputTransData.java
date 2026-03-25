@@ -14,6 +14,7 @@ public class ActionInputTransData extends AAction {
     private Handler handler;
     private String title;
     private String prompt1;
+    private String amount;
 
     private int maxLen1;
     private int minLen1;
@@ -40,6 +41,11 @@ public class ActionInputTransData extends AAction {
         this.maxLen1 = maxLen;
         this.minLen1 = minLen;
         this.isVoidLastTrans = isVoidLastTrans;
+        return this;
+    }
+
+    public ActionInputTransData setAmount(String amount) {
+        this.amount = amount;
         return this;
     }
 
@@ -73,6 +79,7 @@ public class ActionInputTransData extends AAction {
                     bundle.putString(EUIParamKeys.PROMPT_1.toString(), prompt1);
                     bundle.putInt(EUIParamKeys.INPUT_MAX_LEN_1.toString(), maxLen1);
                     bundle.putInt(EUIParamKeys.INPUT_MIN_LEN_1.toString(), minLen1);
+                    bundle.putString(EUIParamKeys.TRANS_AMOUNT.toString(), amount);
                     bundle.putBoolean(EUIParamKeys.STRESS_TEST.toString(), isStressTest);
                     bundle.putBoolean(EUIParamKeys.VOID_LAST_TRANS_UI.toString(), isVoidLastTrans);
                     intent.putExtras(bundle);
