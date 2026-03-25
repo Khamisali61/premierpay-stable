@@ -88,14 +88,22 @@ public class MainActivity extends BaseActivity implements View.OnClickListener {
         if (btnMpesa != null) btnMpesa.setOnClickListener(this);
         if (btnSettings != null) btnSettings.setOnClickListener(this);
 
-        // Explicitly set icons for Refund and Reports
-        View ivRefund = findViewById(R.id.iv_refund);
-        if (ivRefund != null && ivRefund instanceof android.widget.ImageView) {
-            ((android.widget.ImageView)ivRefund).setImageResource(R.drawable.ic_refund);
-        }
-        View ivReports = findViewById(R.id.iv_reports);
-        if (ivReports != null && ivReports instanceof android.widget.ImageView) {
-            ((android.widget.ImageView)ivReports).setImageResource(R.drawable.ic_reports);
+        // Programmatically enforce icon visibility and tinting
+        int brandNavy = Color.parseColor("#003366");
+        setupIcon(R.id.iv_refund, R.mipmap.app_refund, brandNavy);
+        setupIcon(R.id.iv_reports, R.mipmap.app_bill, brandNavy);
+        setupIcon(R.id.iv_preauth, R.drawable.pre_auth, brandNavy);
+        setupIcon(R.id.iv_mpesa, R.mipmap.spp_phone_setting, brandNavy);
+        setupIcon(R.id.iv_settings, R.drawable.baseline_settings_24, brandNavy);
+    }
+
+    private void setupIcon(int viewId, int resId, int tintColor) {
+        View v = findViewById(viewId);
+        if (v instanceof android.widget.ImageView) {
+            android.widget.ImageView iv = (android.widget.ImageView) v;
+            iv.setImageResource(resId);
+            iv.setColorFilter(tintColor);
+            iv.setVisibility(View.VISIBLE);
         }
     }
 

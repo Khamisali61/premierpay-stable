@@ -138,9 +138,10 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="8dp"
-                 android:foreground="?android:attr/selectableItemBackground"
+                android:foreground="?android:attr/selectableItemBackground"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="2dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:id="@+id/btn_refund"
@@ -154,7 +155,8 @@
                         android:id="@+id/iv_refund"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_refund"
+                        android:src="@mipmap/app_refund"
+                        android:tint="#003366"
                         app:tint="#003366"/>
 
                     <TextView
@@ -182,9 +184,10 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="8dp"
-                 android:foreground="?android:attr/selectableItemBackground"
+                android:foreground="?android:attr/selectableItemBackground"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="2dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:id="@+id/btn_preauth"
@@ -195,9 +198,11 @@
                     android:gravity="center_vertical">
 
                     <ImageView
+                        android:id="@+id/iv_preauth"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:src="@drawable/pre_auth"
+                        android:tint="#003366"
                         app:tint="#003366"/>
 
                     <TextView
@@ -225,9 +230,10 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="8dp"
-                 android:foreground="?android:attr/selectableItemBackground"
+                android:foreground="?android:attr/selectableItemBackground"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="2dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:id="@+id/btn_reports"
@@ -241,7 +247,8 @@
                         android:id="@+id/iv_reports"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:src="@drawable/ic_reports"
+                        android:src="@mipmap/app_bill"
+                        android:tint="#003366"
                         app:tint="#003366"/>
 
                     <TextView
@@ -269,9 +276,10 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="8dp"
-                 android:foreground="?android:attr/selectableItemBackground"
+                android:foreground="?android:attr/selectableItemBackground"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="2dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:id="@+id/btn_mpesa"
@@ -282,9 +290,11 @@
                     android:gravity="center_vertical">
 
                     <ImageView
+                        android:id="@+id/iv_mpesa"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:src="@mipmap/spp_phone_setting"
+                        android:tint="#003366"
                         app:tint="#003366"/>
 
                     <TextView
@@ -312,9 +322,10 @@
                 android:layout_height="wrap_content"
                 android:layout_columnWeight="1"
                 android:layout_margin="8dp"
-                 android:foreground="?android:attr/selectableItemBackground"
+                android:foreground="?android:attr/selectableItemBackground"
                 app:cardCornerRadius="12dp"
-                app:cardElevation="2dp">
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="#FFFFFF">
 
                 <LinearLayout
                     android:id="@+id/btn_settings"
@@ -325,9 +336,11 @@
                     android:gravity="center_vertical">
 
                     <ImageView
+                        android:id="@+id/iv_settings"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:src="@drawable/baseline_settings_24"
+                        android:tint="#003366"
                         app:tint="#003366"/>
 
                     <TextView
