@@ -116,7 +116,7 @@ public class TransPayPass extends AClssKernelBaseTrans {
                 kernalList.addTlv("DF8123", currentAid.startsWith("A0000000043060") ? "000000000001" : "000000000000");
                 kernalList.addTlv("DF8124", "000001000000");
                 kernalList.addTlv("DF8125", "000001000000");
-                kernalList.addTlv("DF8126", "000000100000");
+                kernalList.addTlv("DF8126", "000000500000");
             }
 
 
